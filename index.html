@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>筋トレ フォーム＆記録</title>
+  <title>筋トレ フォーム＆グループ記録</title>
   <style>
     :root {
       --bg: #111827;
@@ -15,6 +15,7 @@
       --muted: #9ca3af;
       --accent: #3b82f6;
       --success: #10b981;
+      --warning: #f59e0b;
       --danger: #f87171;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,28 +23,107 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
-      line-height: 1.6;
+      padding: 14px 14px 86px;
+      line-height: 1.55;
     }
     .container {
       max-width: 720px;
-      margin: 0 auto 48px;
+      margin: 0 auto;
     }
     .hidden { display: none !important; }
 
-    /* ヘッダー・タブ */
-    header {
-      text-align: center;
+    /* 上部ステータスバー */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .user-status {
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      font-weight: bold;
+    }
+    .status-pill.synced {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+    .status-pill.local {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+    .top-action-btn {
+      background: var(--sub-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .warn-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
       margin-bottom: 14px;
     }
-    header h1 { font-size: 1.35rem; margin-bottom: 4px; }
-    header p { font-size: 0.85rem; color: var(--muted); }
 
+    /* 下部ナビゲーション */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(17, 24, 39, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 50;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 4px 12px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn .nav-icon { font-size: 1.2rem; }
+    .nav-btn.active {
+      color: #60a5fa;
+      font-weight: bold;
+    }
+
+    /* 部位タブ */
     .tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding: 8px 0 12px;
+      padding: 6px 0 10px;
       margin-bottom: 10px;
       position: sticky;
       top: 0;
@@ -55,8 +135,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 8px 16px;
-      font-size: 0.9rem;
+      padding: 7px 15px;
+      font-size: 0.88rem;
       white-space: nowrap;
       cursor: pointer;
     }
@@ -74,56 +154,45 @@
       margin-bottom: 12px;
       gap: 10px;
     }
-    .count-label {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .count-label { font-size: 0.82rem; color: var(--muted); }
     .open-add-btn {
       background: rgba(59, 130, 246, 0.16);
       color: #93c5fd;
       border: 1px solid var(--accent);
       border-radius: 8px;
       padding: 7px 14px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: bold;
       cursor: pointer;
     }
 
-    /* 一覧画面のカード */
-    .exercise-grid {
-      display: grid;
-      gap: 12px;
-    }
+    /* 種目一覧カード */
+    .exercise-grid { display: grid; gap: 11px; }
     .exercise-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
+      padding: 14px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       cursor: pointer;
-      transition: border-color 0.15s, transform 0.1s;
     }
-    .exercise-card:active {
-      transform: scale(0.99);
-      border-color: var(--accent);
-    }
+    .exercise-card:active { border-color: var(--accent); }
     .card-info { flex: 1; min-width: 0; }
     .card-top {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 6px;
+      margin-bottom: 5px;
       flex-wrap: wrap;
     }
     .badge {
-      display: inline-block;
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       background: var(--border);
       color: #93c5fd;
-      padding: 2px 10px;
+      padding: 2px 9px;
       border-radius: 999px;
     }
     .custom-badge {
@@ -140,25 +209,353 @@
       padding: 2px 8px;
       border-radius: 999px;
     }
-    .exercise-card h2 {
-      font-size: 1.08rem;
-      margin-bottom: 4px;
+    .exercise-card h2 { font-size: 1.05rem; margin-bottom: 3px; }
+    .card-sub { font-size: 0.8rem; color: var(--muted); }
+    .arrow { font-size: 1.3rem; color: var(--muted); flex-shrink: 0; }
+
+    /* 共通セクションボックス */
+    .section-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    .card-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .arrow {
-      font-size: 1.3rem;
-      color: var(--muted);
-      flex-shrink: 0;
+    .section-title {
+      font-size: 0.95rem;
+      color: #93c5fd;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    /* 種目追加モーダル */
+    /* 種目専用ページ */
+    .back-bar {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      padding: 6px 0 10px;
+      z-index: 10;
+    }
+    .back-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .detail-title-box { margin-bottom: 14px; }
+    .detail-title-box h2 { font-size: 1.35rem; margin-top: 6px; }
+    .points-list { padding-left: 18px; margin-bottom: 10px; }
+    .points-list li { font-size: 0.92rem; margin-bottom: 5px; }
+    .ng-box {
+      font-size: 0.84rem;
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.1);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    /* 入力フォーム */
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field label, .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+    .memo-input { margin-bottom: 12px; }
+    .primary-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.98rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .primary-btn.saved { background: var(--success); }
+    .secondary-btn {
+      width: 100%;
+      background: var(--sub-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* セット・履歴リスト */
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      background: var(--sub-bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: bold;
+    }
+    .set-list { list-style: none; display: grid; gap: 8px; }
+    .set-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .set-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .set-num {
+      font-size: 0.75rem;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.15);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+    .user-chip {
+      font-size: 0.73rem;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .set-value { font-size: 1rem; font-weight: bold; }
+    .set-memo { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .delete-btn {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .delete-exercise-btn {
+      width: 100%;
+      background: rgba(248, 113, 113, 0.1);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 8px;
+      padding: 11px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .empty-msg { font-size: 0.86rem; color: var(--muted); }
+    .past-day { margin-bottom: 14px; }
+    .past-day:last-child { margin-bottom: 0; }
+    .past-date-header {
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #d1d5db;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* カレンダー画面 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-card {
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); }
+    .stat-num { font-size: 1.5rem; font-weight: bold; color: #6ee7b7; margin-top: 2px; }
+    .member-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .member-stat-chip {
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cal-nav-btn {
+      background: var(--sub-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .cal-month-label { font-size: 1.05rem; font-weight: bold; }
+    .cal-weekdays, .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .cal-weekdays div {
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--muted);
+      padding-bottom: 6px;
+    }
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      background: var(--sub-bg);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 0.86rem;
+      padding: 2px;
+    }
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+    .cal-day.today { border-color: var(--accent); }
+    .cal-day.selected {
+      background: rgba(59, 130, 246, 0.25);
+      border-color: #60a5fa;
+      font-weight: bold;
+    }
+    .cal-dots {
+      display: flex;
+      gap: 2px;
+      justify-content: center;
+      min-height: 7px;
+    }
+    .cal-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+    .cal-dot.other { background: var(--warning); }
+    .day-user-block {
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .day-user-block:last-child { margin-bottom: 0; }
+    .day-user-header {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: #fde68a;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .day-ex-group {
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .day-ex-group:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .day-ex-title {
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .day-set-line {
+      font-size: 0.83rem;
+      color: #d1d5db;
+      padding-left: 8px;
+    }
+
+    /* グループ管理画面 */
+    .invite-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      word-break: break-all;
+      font-size: 0.85rem;
+    }
+    .code-big {
+      font-size: 1.35rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #6ee7b7;
+      margin-bottom: 4px;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group textarea { min-height: 80px; resize: vertical; }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* モーダル */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.76);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -175,241 +572,27 @@
       max-height: 90vh;
       overflow-y: auto;
     }
-    .modal-title {
-      font-size: 1.15rem;
-      margin-bottom: 14px;
-    }
-    .form-group {
-      margin-bottom: 12px;
-    }
-    .form-group label {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .form-group select,
-    .form-group input,
-    .form-group textarea {
-      width: 100%;
-      background: var(--input-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 16px;
-      font-family: inherit;
-    }
-    .form-group textarea {
-      min-height: 82px;
-      resize: vertical;
-    }
-    .modal-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 16px;
-    }
-    .cancel-btn {
-      background: var(--sub-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-    .submit-btn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 11px;
-      font-size: 0.95rem;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    /* 種目専用画面 */
-    .back-bar {
-      position: sticky;
-      top: 0;
-      background: var(--bg);
-      padding: 8px 0 12px;
-      z-index: 10;
-      margin-bottom: 4px;
-    }
-    .back-btn {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-    .detail-title-box {
-      margin-bottom: 16px;
-    }
-    .detail-title-box h2 {
-      font-size: 1.4rem;
-      margin-top: 6px;
-    }
-    .section-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .section-title {
-      font-size: 0.95rem;
-      color: #93c5fd;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .points-list {
-      padding-left: 18px;
-      margin-bottom: 10px;
-    }
-    .points-list li {
-      font-size: 0.94rem;
-      margin-bottom: 6px;
-    }
-    .ng-box {
-      font-size: 0.85rem;
-      color: var(--danger);
-      background: rgba(248, 113, 113, 0.1);
-      padding: 8px 10px;
-      border-radius: 8px;
-    }
-
-    /* 1セット追加フォーム */
-    .input-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .field label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    .field input, .memo-input {
-      width: 100%;
-      background: var(--input-bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 16px;
-    }
-    .memo-input { margin-bottom: 12px; }
-    .add-set-btn {
-      width: 100%;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 1rem;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .add-set-btn.saved {
-      background: var(--success);
-    }
-
-    /* セット一覧・過去履歴 */
-    .set-list {
-      list-style: none;
-      display: grid;
-      gap: 8px;
-    }
-    .set-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: var(--sub-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .set-main {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .set-num {
-      font-size: 0.78rem;
-      color: #93c5fd;
-      background: rgba(59, 130, 246, 0.15);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: bold;
-    }
-    .set-value {
-      font-size: 1.05rem;
-      font-weight: bold;
-    }
-    .set-memo {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-    .delete-btn {
-      background: transparent;
-      color: var(--danger);
-      border: 1px solid rgba(248, 113, 113, 0.4);
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 0.78rem;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .delete-exercise-btn {
-      width: 100%;
-      background: rgba(248, 113, 113, 0.1);
-      color: var(--danger);
-      border: 1px solid rgba(248, 113, 113, 0.4);
-      border-radius: 8px;
-      padding: 11px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-    .empty-msg {
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-    .past-day {
-      margin-bottom: 14px;
-    }
-    .past-day:last-child { margin-bottom: 0; }
-    .past-date-header {
-      font-size: 0.85rem;
-      font-weight: bold;
-      color: #d1d5db;
-      margin-bottom: 6px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--border);
-    }
+    .modal-title { font-size: 1.15rem; margin-bottom: 12px; }
+    .modal-desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- 一覧画面 -->
-    <div id="list-view">
-      <header>
-        <h1>筋トレ フォーム＆記録</h1>
-        <p>種目をタップして意識ポイント確認・1セットずつ記録</p>
-      </header>
+    <!-- 上部ステータスバー -->
+    <div class="top-bar">
+      <div class="user-status">
+        <span id="header-user-name">ユーザー未設定</span>
+        <span id="header-group-badge" class="status-pill local">個人モード</span>
+      </div>
+      <button class="top-action-btn" id="quick-group-btn">グループ / 招待</button>
+    </div>
 
+    <div id="firebase-warn" class="warn-banner hidden">
+      現在「端末内モード」で動作中です。グループ同期を有効にするには、index.html 内の <strong>FIREBASE_CONFIG</strong> にFirebaseの設定値を貼り付けてGitHubへ反映してください。
+    </div>
+
+    <!-- ① 種目一覧画面 -->
+    <div id="list-view">
       <nav class="tabs">
         <button class="tab-btn active" data-part="all">すべて</button>
         <button class="tab-btn" data-part="chest">胸</button>
@@ -427,7 +610,7 @@
       <main class="exercise-grid" id="exercise-list"></main>
     </div>
 
-    <!-- 種目専用画面 -->
+    <!-- ② 種目専用画面 -->
     <div id="detail-view" class="hidden">
       <div class="back-bar">
         <button class="back-btn" id="back-btn">← 種目一覧に戻る</button>
@@ -438,17 +621,15 @@
         <h2 id="detail-name"></h2>
       </div>
 
-      <!-- フォーム確認 -->
       <section class="section-box" id="points-section">
         <div class="section-title">意識すべきポイント</div>
         <ul class="points-list" id="detail-points"></ul>
         <div class="ng-box" id="detail-ng"></div>
       </section>
 
-      <!-- 1セットずつ記録を追加 -->
       <section class="section-box">
         <div class="section-title">
-          <span>セットを追加</span>
+          <span>セットを追加（<span id="detail-input-user"></span>）</span>
           <span id="today-date-label" style="font-size: 0.8rem; color: var(--muted);"></span>
         </div>
         <div class="input-row">
@@ -462,35 +643,153 @@
           </div>
         </div>
         <input type="text" id="input-memo" class="memo-input" placeholder="メモ（任意：余裕あり、フォーム意識など）">
-        <button class="add-set-btn" id="add-set-btn">＋ このセットを記録</button>
+        <button class="primary-btn" id="add-set-btn">＋ このセットを記録</button>
       </section>
 
-      <!-- 今日のセット一覧 -->
       <section class="section-box">
         <div class="section-title">
           <span>今日の記録</span>
-          <span id="today-count" style="font-size: 0.8rem; color: #6ee7b7;">0セット</span>
+          <div class="filter-pills" id="detail-scope-pills">
+            <button class="pill-btn active" data-scope="me">自分</button>
+            <button class="pill-btn" data-scope="all">グループ全員</button>
+          </div>
         </div>
         <ul class="set-list" id="today-list"></ul>
       </section>
 
-      <!-- 過去の履歴 -->
       <section class="section-box">
         <div class="section-title">過去の履歴</div>
         <div id="past-history"></div>
       </section>
 
-      <!-- 自分で追加した種目の削除ボタン -->
       <div id="custom-delete-area" class="hidden">
-        <button class="delete-exercise-btn" id="delete-exercise-btn">この種目を削除する</button>
+        <button class="delete-exercise-btn" id="delete-exercise-btn">この追加種目をグループから削除する</button>
       </div>
+    </div>
+
+    <!-- ③ カレンダー画面 -->
+    <div id="calendar-view" class="hidden">
+      <section class="section-box">
+        <div class="section-title">
+          <span>表示するメンバー</span>
+        </div>
+        <div class="filter-pills" id="cal-member-pills"></div>
+      </section>
+
+      <section class="section-box">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label" id="stat-month-label">今月のジム回数</div>
+            <div class="stat-num" id="stat-month-count">0回</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">累計ジム回数</div>
+            <div class="stat-num" id="stat-total-count">0回</div>
+          </div>
+        </div>
+        <div id="member-ranking-wrap" class="hidden">
+          <div style="font-size: 0.78rem; color: var(--muted);">今月のメンバー別回数</div>
+          <div class="member-stats" id="member-ranking-list"></div>
+        </div>
+      </section>
+
+      <section class="section-box">
+        <div class="cal-header">
+          <button class="cal-nav-btn" id="cal-prev">◀</button>
+          <div class="cal-month-label" id="cal-month-label"></div>
+          <button class="cal-nav-btn" id="cal-next">▶</button>
+        </div>
+        <div class="cal-weekdays">
+          <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div style="margin-top: 10px; font-size: 0.75rem; color: var(--muted); display: flex; gap: 12px;">
+          <span>● <span style="color: var(--success);">緑</span>：自分の記録あり</span>
+          <span>● <span style="color: var(--warning);">黄</span>：他メンバーの記録あり</span>
+        </div>
+      </section>
+
+      <section class="section-box">
+        <div class="section-title">
+          <span id="selected-date-title">日付をタップして詳細を確認</span>
+        </div>
+        <div id="selected-date-details"></div>
+      </section>
+    </div>
+
+    <!-- ④ グループ設定・招待画面 -->
+    <div id="group-view" class="hidden">
+      <section class="section-box">
+        <div class="section-title">自分のユーザー名</div>
+        <div class="form-group">
+          <input type="text" id="settings-username" placeholder="グループ内で表示される名前">
+        </div>
+        <button class="primary-btn" id="save-username-btn">ユーザー名を保存</button>
+      </section>
+
+      <section class="section-box" id="current-group-card">
+        <div class="section-title">現在のグループ・招待</div>
+        <div id="group-active-info" class="hidden">
+          <div class="invite-box">
+            <div style="font-size: 0.76rem; color: var(--muted);">グループ名：<span id="display-group-name"></span></div>
+            <div style="font-size: 0.76rem; color: var(--muted); margin-top: 4px;">招待コード</div>
+            <div class="code-big" id="display-group-code"></div>
+            <div style="font-size: 0.76rem; color: var(--muted); margin-top: 6px;">招待リンク</div>
+            <div id="display-invite-url" style="color: #93c5fd;"></div>
+          </div>
+          <button class="primary-btn" id="copy-invite-btn" style="margin-bottom: 10px;">招待リンクをコピー（LINE等で共有）</button>
+          <div style="margin-top: 12px;">
+            <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 6px;">参加メンバー</div>
+            <div class="member-stats" id="group-members-list"></div>
+          </div>
+          <button class="delete-exercise-btn" id="leave-group-btn" style="margin-top: 14px;">グループから抜けて個人モードに戻る</button>
+        </div>
+        <div id="group-none-info">
+          <p class="empty-msg">現在グループに参加していません。下から新しくグループを作るか、招待コードで参加してください。</p>
+        </div>
+      </section>
+
+      <section class="section-box">
+        <div class="section-title">新しくグループを作る</div>
+        <div class="form-group">
+          <label for="create-group-name">グループ名（例：筋トレ部、いつものジム仲間）</label>
+          <input type="text" id="create-group-name" placeholder="例：筋トレ部">
+        </div>
+        <button class="primary-btn" id="create-group-btn">グループを作成して参加</button>
+      </section>
+
+      <section class="section-box">
+        <div class="section-title">招待コードでグループに参加する</div>
+        <div class="form-group">
+          <label for="join-group-code">招待コード（英数字）</label>
+          <input type="text" id="join-group-code" placeholder="例：AB12CD">
+        </div>
+        <button class="secondary-btn" id="join-group-btn">このグループに参加する</button>
+      </section>
     </div>
   </div>
 
-  <!-- 新しい種目を追加するモーダル -->
+  <!-- 下部ナビ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="exercises">
+      <span class="nav-icon">🏋️</span>
+      <span>種目・記録</span>
+    </button>
+    <button class="nav-btn" data-tab="calendar">
+      <span class="nav-icon">📅</span>
+      <span>カレンダー</span>
+    </button>
+    <button class="nav-btn" data-tab="group">
+      <span class="nav-icon">👥</span>
+      <span>グループ</span>
+    </button>
+  </nav>
+
+  <!-- 種目追加モーダル -->
   <div id="add-modal" class="modal-overlay hidden">
     <div class="modal-box">
       <h3 class="modal-title">新しい種目を追加</h3>
+      <p class="modal-desc">グループ参加中に追加すると、メンバー全員の一覧に即座に反映されます。</p>
 
       <div class="form-group">
         <label for="new-ex-part">部位を選択（必須）</label>
@@ -502,32 +801,73 @@
           <option value="arm">腕</option>
         </select>
       </div>
-
       <div class="form-group">
         <label for="new-ex-name">種目名（必須）</label>
         <input type="text" id="new-ex-name" placeholder="例：チェストプレス、ハンマーカール">
       </div>
-
       <div class="form-group">
         <label for="new-ex-points">意識すべきポイント（任意・改行で複数入力OK）</label>
         <textarea id="new-ex-points" placeholder="例：&#10;肩甲骨を寄せて胸を張る&#10;戻すときにゆっくり耐える"></textarea>
       </div>
-
       <div class="form-group">
         <label for="new-ex-ng">NGポイント（任意）</label>
         <input type="text" id="new-ex-ng" placeholder="例：肩がすくむ / 反動で上げる">
       </div>
 
-      <div class="modal-actions">
-        <button class="cancel-btn" id="cancel-add-modal">キャンセル</button>
-        <button class="submit-btn" id="submit-new-exercise">追加する</button>
+      <div class="btn-row">
+        <button class="secondary-btn" id="cancel-add-modal">キャンセル</button>
+        <button class="primary-btn" id="submit-new-exercise">追加する</button>
       </div>
     </div>
   </div>
 
-  <script>
-    const LOGS_STORAGE_KEY = 'workout_logs_v2';
-    const CUSTOM_EX_STORAGE_KEY = 'workout_custom_exercises_v1';
+  <!-- 初回・招待参加時のユーザー名設定モーダル -->
+  <div id="welcome-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 class="modal-title" id="welcome-title">ようこそ！ユーザー名を設定</h3>
+      <p class="modal-desc" id="welcome-desc">カレンダーやグループ内で誰の記録かわかるように、表示名を入力してください。</p>
+      <div class="form-group">
+        <label for="welcome-username">ユーザー名（必須）</label>
+        <input type="text" id="welcome-username" placeholder="例：かいと、たろう">
+      </div>
+      <button class="primary-btn" id="welcome-submit-btn">決定してはじめる</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCOSxFiW1EImIr4zgogoUoDlk3yBbxlmUI",
+      authDomain: "gym-log-f08ef.firebaseapp.com",
+      projectId: "gym-log-f08ef",
+      storageBucket: "gym-log-f08ef.firebasestorage.app",
+      messagingSenderId: "1035302907738",
+      appId: "1:1035302907738:web:b764ab812497cab2258d63",
+      measurementId: "G-GM07RV0PLW"
+    };
+
+    const isFirebaseConfigured =
+      FIREBASE_CONFIG.apiKey &&
+      FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY" &&
+      FIREBASE_CONFIG.projectId &&
+      FIREBASE_CONFIG.projectId !== "YOUR_PROJECT_ID";
+
+    let db = null;
+    if (isFirebaseConfigured) {
+      const app = initializeApp(FIREBASE_CONFIG);
+      db = getFirestore(app, "default");
+    }
+
+    const STORAGE_KEYS = {
+      userName: 'gym_user_name_v3',
+      groupId: 'gym_group_id_v3',
+      localLogs: 'gym_local_logs_v3',
+      localCustomEx: 'gym_local_custom_ex_v3'
+    };
 
     const PART_LABELS = {
       chest: '胸',
@@ -538,394 +878,77 @@
     };
 
     const DEFAULT_EXERCISES = [
-      // ===== 胸 =====
-      {
-        id: 'bench-press',
-        part: 'chest',
-        name: 'ベンチプレス',
-        points: [
-          '肩甲骨を寄せて下げ（下制）、胸をしっかり張る',
-          'バーはみぞおち付近にコントロールして下ろす',
-          '両足で床を踏ん張り、全身を安定させて押し上げる'
-        ],
-        ng: '肩がすくむ / バーを首側に下ろす'
-      },
-      {
-        id: 'incline-db-press',
-        part: 'chest',
-        name: 'インクラインダンベルプレス',
-        points: [
-          'ベンチの角度は30度前後に設定する',
-          '肘は開きすぎず、少し内側（ハの字）を保つ',
-          '鎖骨の少し上に向かって押し上げ、下ろすときに胸を伸ばす'
-        ],
-        ng: '角度を上げすぎて肩ばかりに効く'
-      },
-      {
-        id: 'incline-smith-press',
-        part: 'chest',
-        name: 'インクラインスミスプレス',
-        points: [
-          'ベンチ角度は30度前後にして、バーが鎖骨の少し下に落ちる位置へ調整する',
-          '肩甲骨を寄せて下げ、大胸筋上部を張ったまま押し上げる',
-          '軌道が安定しているので、下ろす動作（ネガティブ）をゆっくり意識する'
-        ],
-        ng: '角度が急すぎて肩の前部ばかり疲れる / 下ろしすぎて肩を痛める'
-      },
-      {
-        id: 'dips',
-        part: 'chest',
-        name: 'ディップス',
-        points: [
-          '胸に効かせるため、上体をやや前傾させて顎を引く',
-          '肘を少し外に開きながら、胸が伸びる深さまでコントロールして下ろす',
-          '押し切った位置で肘を伸ばし切らず、負荷を胸に残す'
-        ],
-        ng: '上体が真っ直ぐすぎて腕（三頭筋）ばかりに効く / 肩がすくむ'
-      },
-      {
-        id: 'pec-fly',
-        part: 'chest',
-        name: 'ペックフライ',
-        points: [
-          'グリップが胸の真ん中〜やや下に来るようにシートの高さを合わせる',
-          '肘を軽く曲げた角度を固定し、大きな木を抱えるイメージで閉じる',
-          '戻すときは胸がしっかりストレッチする位置までゆっくり耐える'
-        ],
-        ng: '肘を伸ばし切って肩関節に負担がかかる / 勢いで閉じる'
-      },
-      {
-        id: 'cable-fly',
-        part: 'chest',
-        name: 'ケーブルフライ',
-        points: [
-          '片足を前に出して体を安定させ、胸を張る',
-          '腕ではなく「肘同士を近づける」イメージで中央へ絞る',
-          '中央で1秒止めて大胸筋を収縮させ、ゆっくり元の位置へ戻す'
-        ],
-        ng: '肘を曲げてプレス動作になってしまう / 重すぎて体が前後にぶれる'
-      },
-
-      // ===== 背中 =====
-      {
-        id: 'lat-pulldown',
-        part: 'back',
-        name: 'ラットプルダウン',
-        points: [
-          '腕で引かず「肘を脇腹に落とす」意識で引く',
-          '胸を張って鎖骨あたりへ引き、戻すときはゆっくり伸ばす',
-          '小指・薬指側で握ると背中に効かせやすい'
-        ],
-        ng: '反動で上体を倒しすぎる / 肩が上がったまま引く'
-      },
-      {
-        id: 'seated-row',
-        part: 'back',
-        name: 'シーテッドロウ',
-        points: [
-          '骨盤を立てて背筋を伸ばす',
-          'みぞおち〜へそに向かって肘を後ろへ引く',
-          '引き切った位置で肩甲骨を寄せて1秒止める'
-        ],
-        ng: '背中が丸まる / 腕の力だけで引く'
-      },
-      {
-        id: 'bent-over-row',
-        part: 'back',
-        name: 'ベントオーバーロー',
-        points: [
-          '股関節から折るように上体を45度前後倒し、背筋を真っ直ぐ保つ',
-          'バーを太ももに沿わせるように、へそ〜股関節方向へ引き上げる',
-          '腹圧をしっかりかけ、動作中に腰が丸まらないようにする'
-        ],
-        ng: '背中（腰）が丸まる / 反動で上体が起き上がりすぎる'
-      },
-      {
-        id: 'one-hand-db-row',
-        part: 'back',
-        name: 'ワンハンドダンベルロー',
-        points: [
-          'ベンチに片手と片膝をつき、背中が床とほぼ平行になる姿勢を作る',
-          '真上ではなく「お尻のポケット方向（弧を描く軌道）」へ肘を引く',
-          '肩を下げたまま引き、下ろすときは広背筋をしっかりストレッチさせる'
-        ],
-        ng: '体を大きくひねって反動で引く / 肩がすくんで首周りが疲れる'
-      },
-      {
-        id: 'chinning',
-        part: 'back',
-        name: 'チンニング（懸垂）',
-        points: [
-          '肩甲骨を下げて胸をバーに近づけるイメージで引き上げる',
-          '肘を脇腹の後ろへ落とす軌道で引く',
-          '下ろすときに脱力せず、ゆっくりコントロールして伸ばす'
-        ],
-        ng: '顎だけを無理にバーに乗せて背中が丸まる / 脚の反動で上げる'
-      },
-      {
-        id: 'deadlift',
-        part: 'back',
-        name: 'デッドリフト',
-        points: [
-          'バーをすねのすぐ近くに置き、足裏全体でしっかり床を踏む',
-          '腹圧を入れて背中を真っ直ぐ保ち、胸を張って構える',
-          '腕で引かず「足で床を押し、股関節を前に押し出す」イメージで立ち上がる'
-        ],
-        ng: '腰が丸まったまま引き上げる / バーが体から前に離れる'
-      },
-      {
-        id: 't-bar-row',
-        part: 'back',
-        name: 'Tバーロー',
-        points: [
-          '膝を軽く曲げてお尻を後ろに引き、背筋を真っ直ぐ固定する',
-          '胸を張り、肘を後ろへ引き上げて背中の中央で肩甲骨を寄せる',
-          '下ろすときは重さに負けて背中が丸まらないよう耐える'
-        ],
-        ng: '背中が丸まる / 上体を起こしすぎて背中から負荷が抜ける'
-      },
-
-      // ===== 肩 =====
-      {
-        id: 'side-raise',
-        part: 'shoulder',
-        name: 'サイドレイズ',
-        points: [
-          '肩をすくめず、遠くに放り投げるイメージで横に上げる',
-          '真横よりわずかに斜め前（肩甲骨面）に上げる',
-          '下ろすときに脱力せず、負荷を乗せたまま戻す'
-        ],
-        ng: '首の付け根（僧帽筋）に力が入る / 反動で振る'
-      },
-      {
-        id: 'shoulder-press',
-        part: 'shoulder',
-        name: 'ショルダープレス',
-        points: [
-          '肘は体の真横より少し前に構える',
-          '腹圧をかけて腰が反らないように押し上げる',
-          '耳の横あたりまで深く下ろしてストレッチさせる'
-        ],
-        ng: '腰を反らせる / 肘を後ろに開きすぎる'
-      },
-      {
-        id: 'rear-raise',
-        part: 'shoulder',
-        name: 'リアレイズ',
-        points: [
-          '上体を深く前傾させ、肩をすくめずに首を長く保つ',
-          '肘を軽く曲げたまま、ダンベルを真横よりやや後ろへ「遠くに払う」ように上げる',
-          '肩甲骨を寄せすぎず、肩の後ろ（三角筋後部）だけで動かす'
-        ],
-        ng: '肩甲骨を強く寄せて背中に効いてしまう / 反動で振り上げる'
-      },
-      {
-        id: 'cable-face-pull',
-        part: 'shoulder',
-        name: 'ケーブルフェイスプル',
-        points: [
-          '滑車を顔〜胸の高さに合わせ、ロープを握って一歩後ろへ下がる',
-          '肘を高く保ちながら、ロープを額（または鼻）の方向へ引き分ける',
-          '引き切った位置で親指を後ろに向けるようにひねり、1秒止める'
-        ],
-        ng: '肘が下に落ちる / 腰を反らせて体重で後ろへ倒れ込む'
-      },
-
-      // ===== 脚 =====
-      {
-        id: 'squat',
-        part: 'leg',
-        name: 'スクワット',
-        points: [
-          '股関節と膝を同時に曲げ、膝とつま先の向きを揃える',
-          'しゃがむ前に息を吸って腹圧を固める',
-          '足裏全体で床を真下に押して立ち上がる'
-        ],
-        ng: '膝が内側に入る / かかとが浮く'
-      },
-      {
-        id: 'bulgarian-squat',
-        part: 'leg',
-        name: 'ブルガリアンスクワット',
-        points: [
-          '前脚の股関節に体重を乗せ、お尻を斜め後ろに引く',
-          '上体は軽く前傾させ、お尻と裏ももに効かせる',
-          '前脚のかかと〜足裏全体で床を押して立つ'
-        ],
-        ng: '後ろ脚で蹴ってしまう / 膝が前に出すぎる'
-      },
-      {
-        id: 'leg-press',
-        part: 'leg',
-        name: 'レッグプレス',
-        points: [
-          '背中とお尻をシートにしっかり密着させ、腰が浮かない深さまで下ろす',
-          '膝とつま先の向きを揃え、足裏全体でプレートを押し出す',
-          '押し切ったときに膝を完全に伸ばし切らず（ロックせず）負荷を保つ'
-        ],
-        ng: 'お尻がシートから浮いて腰を痛める / 膝を伸ばし切る'
-      },
-      {
-        id: 'leg-extension',
-        part: 'leg',
-        name: 'レッグエクステンション',
-        points: [
-          '膝の関節とマシンの回転軸が揃うようにシート位置を合わせる',
-          '反動を使わず、脚を伸ばし切ったトップで1秒止めて前ももを絞る',
-          '下ろすときはゆっくり耐え、重りがガチャンと着かないようにする'
-        ],
-        ng: '勢いで蹴り上げる / お尻がシートから浮く'
-      },
-      {
-        id: 'leg-curl',
-        part: 'leg',
-        name: 'レッグカール',
-        points: [
-          '膝の位置をマシンの軸に合わせ、太もも・骨盤をパッドに押し付けて固定する',
-          'お尻が浮かないように意識しながら、かかとをお尻へ引き寄せる',
-          '戻すときにゆっくりコントロールして裏もも（ハムストリングス）を伸ばす'
-        ],
-        ng: '腰を反らせてお尻が浮く / 反動で勢いよく曲げる'
-      },
-      {
-        id: 'adductor',
-        part: 'leg',
-        name: 'アダクター',
-        points: [
-          '背もたれに背中と骨盤をしっかりつけ、反動を使わず内ももで閉じる',
-          '閉じ切った位置で1秒止めて内転筋をしっかり収縮させる',
-          '開くときは内もものストレッチを感じながらゆっくり戻す'
-        ],
-        ng: '重すぎてお尻が浮く / 勢いでバタンと開閉する'
-      },
-      {
-        id: 'abductor',
-        part: 'leg',
-        name: 'アブダクター',
-        points: [
-          '骨盤を立てて座る（少し前傾するとお尻の横・上部に効きやすい）',
-          '膝ではなく「お尻の横の力」でパッドを外側へ押し開く',
-          '開き切った位置で1秒止め、戻すときも負荷を抜かない'
-        ],
-        ng: '上体の反動で勢いよく開く / 戻すときに重りを勢いよくぶつける'
-      },
-
-      // ===== 腕 =====
-      {
-        id: 'db-curl',
-        part: 'arm',
-        name: 'ダンベルカール',
-        points: [
-          '肘を体の横で固定し、前後にぶらさない',
-          '巻き上げながら小指側を軽く内側にひねる',
-          '下ろすときにゆっくり耐え、肘を伸ばし切らない'
-        ],
-        ng: '上体を反らして反動で持ち上げる'
-      },
-      {
-        id: 'barbell-curl',
-        part: 'arm',
-        name: 'バーベルカール',
-        points: [
-          '脇を軽く締めて肘を体側で固定し、前後に大きく動かさない',
-          '手首が後ろに反らないように真っ直ぐ保って巻き上げる',
-          '下ろすときにゆっくり耐え、上腕二頭筋のストレッチを感じる'
-        ],
-        ng: '腰を大きく反らせて反動で上げる / 肘が前に出すぎて肩に逃げる'
-      },
-      {
-        id: 'ez-bar-curl',
-        part: 'arm',
-        name: 'EZバーアームカール',
-        points: [
-          'バーの曲がりに沿って自然に握り、手首への負担を抑える',
-          '肘を固定したまま弧を描くように巻き上げ、トップでしっかり絞る',
-          '下ろすときに肘を伸ばし切らず、負荷を乗せたまま繰り返す'
-        ],
-        ng: '反動で体を揺らす / 下ろすときに脱力してストンと落とす'
-      },
-      {
-        id: 'french-press',
-        part: 'arm',
-        name: 'フレンチプレス',
-        points: [
-          '肘を頭の横あたりで固定し、外側に開きすぎないようにする',
-          '頭の後ろへ深く下ろし、二の腕（三頭筋）のストレッチをしっかり感じる',
-          '肘の位置をなるべく変えずに天井へ向かって押し上げる'
-        ],
-        ng: '肘が左右に大きく開く / 勢いよく切り返して肘を痛める'
-      },
-      {
-        id: 'cable-pressdown',
-        part: 'arm',
-        name: 'ケーブルプレスダウン',
-        points: [
-          '肘を脇腹に固定したまま真下へ押し切る',
-          '戻すときは前腕が床と平行より少し上までで止める',
-          '手首を返さず真っ直ぐ保つ'
-        ],
-        ng: '体重をかけて上から押し潰す / 肘が体から離れる'
-      }
+      // 胸
+      { id: 'bench-press', part: 'chest', name: 'ベンチプレス', points: ['肩甲骨を寄せて下げ（下制）、胸をしっかり張る', 'バーはみぞおち付近にコントロールして下ろす', '両足で床を踏ん張り、全身を安定させて押し上げる'], ng: '肩がすくむ / バーを首側に下ろす' },
+      { id: 'incline-db-press', part: 'chest', name: 'インクラインダンベルプレス', points: ['ベンチの角度は30度前後に設定する', '肘は開きすぎず、少し内側（ハの字）を保つ', '鎖骨の少し上に向かって押し上げ、下ろすときに胸を伸ばす'], ng: '角度を上げすぎて肩ばかりに効く' },
+      { id: 'incline-smith-press', part: 'chest', name: 'インクラインスミスプレス', points: ['ベンチ角度は30度前後にして、バーが鎖骨の少し下に落ちる位置へ調整する', '肩甲骨を寄せて下げ、大胸筋上部を張ったまま押し上げる', '軌道が安定しているので、下ろす動作をゆっくり意識する'], ng: '角度が急すぎて肩の前部ばかり疲れる / 下ろしすぎて肩を痛める' },
+      { id: 'dips', part: 'chest', name: 'ディップス', points: ['胸に効かせるため、上体をやや前傾させて顎を引く', '肘を少し外に開きながら、胸が伸びる深さまでコントロールして下ろす', '押し切った位置で肘を伸ばし切らず、負荷を胸に残す'], ng: '上体が真っ直ぐすぎて腕ばかりに効く / 肩がすくむ' },
+      { id: 'pec-fly', part: 'chest', name: 'ペックフライ', points: ['グリップが胸の真ん中〜やや下に来るようにシートの高さを合わせる', '肘を軽く曲げた角度を固定し、大きな木を抱えるイメージで閉じる', '戻すときは胸がしっかりストレッチする位置までゆっくり耐える'], ng: '肘を伸ばし切って肩関節に負担がかかる / 勢いで閉じる' },
+      { id: 'cable-fly', part: 'chest', name: 'ケーブルフライ', points: ['片足を前に出して体を安定させ、胸を張る', '腕ではなく「肘同士を近づける」イメージで中央へ絞る', '中央で1秒止めて大胸筋を収縮させ、ゆっくり元の位置へ戻す'], ng: '肘を曲げてプレス動作になる / 重すぎて体がぶれる' },
+      // 背中
+      { id: 'lat-pulldown', part: 'back', name: 'ラットプルダウン', points: ['腕で引かず「肘を脇腹に落とす」意識で引く', '胸を張って鎖骨あたりへ引き、戻すときはゆっくり伸ばす', '小指・薬指側で握ると背中に効かせやすい'], ng: '反動で上体を倒しすぎる / 肩が上がったまま引く' },
+      { id: 'seated-row', part: 'back', name: 'シーテッドロウ', points: ['骨盤を立てて背筋を伸ばす', 'みぞおち〜へそに向かって肘を後ろへ引く', '引き切った位置で肩甲骨を寄せて1秒止める'], ng: '背中が丸まる / 腕の力だけで引く' },
+      { id: 'bent-over-row', part: 'back', name: 'ベントオーバーロー', points: ['股関節から折るように上体を45度前後倒し、背筋を真っ直ぐ保つ', 'バーを太ももに沿わせるように、へそ〜股関節方向へ引き上げる', '腹圧をしっかりかけ、動作中に腰が丸まらないようにする'], ng: '腰が丸まる / 反動で上体が起き上がりすぎる' },
+      { id: 'one-hand-db-row', part: 'back', name: 'ワンハンドダンベルロー', points: ['ベンチに片手と片膝をつき、背中が床とほぼ平行になる姿勢を作る', '真上ではなく「お尻のポケット方向」へ弧を描くように肘を引く', '肩を下げたまま引き、下ろすときは広背筋をしっかり伸ばす'], ng: '体を大きくひねって反動で引く / 肩がすくむ' },
+      { id: 'chinning', part: 'back', name: 'チンニング（懸垂）', points: ['肩甲骨を下げて胸をバーに近づけるイメージで引き上げる', '肘を脇腹の後ろへ落とす軌道で引く', '下ろすときに脱力せず、ゆっくりコントロールして伸ばす'], ng: '顎だけ無理に乗せて背中が丸まる / 脚の反動で上げる' },
+      { id: 'deadlift', part: 'back', name: 'デッドリフト', points: ['バーをすねのすぐ近くに置き、足裏全体でしっかり床を踏む', '腹圧を入れて背中を真っ直ぐ保ち、胸を張って構える', '腕で引かず「足で床を押し、股関節を前に押し出す」イメージで立つ'], ng: '腰が丸まったまま引き上げる / バーが体から離れる' },
+      { id: 't-bar-row', part: 'back', name: 'Tバーロー', points: ['膝を軽く曲げてお尻を後ろに引き、背筋を真っ直ぐ固定する', '胸を張り、肘を後ろへ引き上げて背中の中央で肩甲骨を寄せる', '下ろすときは重さに負けて背中が丸まらないよう耐える'], ng: '背中が丸まる / 上体を起こしすぎて負荷が抜ける' },
+      // 肩
+      { id: 'side-raise', part: 'shoulder', name: 'サイドレイズ', points: ['肩をすくめず、遠くに放り投げるイメージで横に上げる', '真横よりわずかに斜め前（肩甲骨面）に上げる', '下ろすときに脱力せず、負荷を乗せたまま戻す'], ng: '首の付け根（僧帽筋）に力が入る / 反動で振る' },
+      { id: 'shoulder-press', part: 'shoulder', name: 'ショルダープレス', points: ['肘は体の真横より少し前に構える', '腹圧をかけて腰が反らないように押し上げる', '耳の横あたりまで深く下ろしてストレッチさせる'], ng: '腰を反らせる / 肘を後ろに開きすぎる' },
+      { id: 'rear-raise', part: 'shoulder', name: 'リアレイズ', points: ['上体を深く前傾させ、肩をすくめずに首を長く保つ', '肘を軽く曲げたまま、真横よりやや後ろへ遠くに払うように上げる', '肩甲骨を寄せすぎず、肩の後ろだけで動かす'], ng: '肩甲骨を強く寄せて背中に効いてしまう / 反動で振り上げる' },
+      { id: 'cable-face-pull', part: 'shoulder', name: 'ケーブルフェイスプル', points: ['滑車を顔〜胸の高さに合わせ、一歩後ろへ下がる', '肘を高く保ちながら、ロープを額の方向へ引き分ける', '引き切った位置で親指を後ろに向けるようにひねり、1秒止める'], ng: '肘が下に落ちる / 腰を反らせて体重で後ろへ倒れ込む' },
+      // 脚
+      { id: 'squat', part: 'leg', name: 'スクワット', points: ['股関節と膝を同時に曲げ、膝とつま先の向きを揃える', 'しゃがむ前に息を吸って腹圧を固める', '足裏全体で床を真下に押して立ち上がる'], ng: '膝が内側に入る / かかとが浮く' },
+      { id: 'bulgarian-squat', part: 'leg', name: 'ブルガリアンスクワット', points: ['前脚の股関節に体重を乗せ、お尻を斜め後ろに引く', '上体は軽く前傾させ、お尻と裏ももに効かせる', '前脚のかかと〜足裏全体で床を押して立つ'], ng: '後ろ脚で蹴ってしまう / 膝が前に出すぎる' },
+      { id: 'leg-press', part: 'leg', name: 'レッグプレス', points: ['背中とお尻をシートに密着させ、腰が浮かない深さまで下ろす', '膝とつま先の向きを揃え、足裏全体でプレートを押す', '押し切ったときに膝を完全に伸ばし切らず負荷を保つ'], ng: 'お尻が浮いて腰を痛める / 膝を伸ばし切る' },
+      { id: 'leg-extension', part: 'leg', name: 'レッグエクステンション', points: ['膝の関節とマシンの回転軸が揃うようにシート位置を合わせる', '反動を使わず、伸ばし切ったトップで1秒止めて前ももを絞る', '下ろすときはゆっくり耐え、重りがガチャンと着かないようにする'], ng: '勢いで蹴り上げる / お尻がシートから浮く' },
+      { id: 'leg-curl', part: 'leg', name: 'レッグカール', points: ['膝の位置をマシンの軸に合わせ、太もも・骨盤をパッドに固定する', 'お尻が浮かないように意識しながら、かかとをお尻へ引き寄せる', '戻すときにゆっくりコントロールして裏ももを伸ばす'], ng: '腰を反らせてお尻が浮く / 反動で勢いよく曲げる' },
+      { id: 'adductor', part: 'leg', name: 'アダクター', points: ['背もたれに背中と骨盤をしっかりつけ、反動を使わず内ももで閉じる', '閉じ切った位置で1秒止めて内転筋をしっかり収縮させる', '開くときは内もものストレッチを感じながらゆっくり戻す'], ng: '重すぎてお尻が浮く / 勢いでバタンと開閉する' },
+      { id: 'abductor', part: 'leg', name: 'アブダクター', points: ['骨盤を立てて座る（少し前傾するとお尻の横・上部に効きやすい）', '膝ではなく「お尻の横の力」でパッドを外側へ押し開く', '開き切った位置で1秒止め、戻すときも負荷を抜かない'], ng: '上体の反動で勢いよく開く / 戻すときに重りを勢いよくぶつける' },
+      // 腕
+      { id: 'db-curl', part: 'arm', name: 'ダンベルカール', points: ['肘を体の横で固定し、前後にぶらさない', '巻き上げながら小指側を軽く内側にひねる', '下ろすときにゆっくり耐え、肘を伸ばし切らない'], ng: '上体を反らして反動で持ち上げる' },
+      { id: 'barbell-curl', part: 'arm', name: 'バーベルカール', points: ['脇を軽く締めて肘を体側で固定し、前後に大きく動かさない', '手首が後ろに反らないように真っ直ぐ保って巻き上げる', '下ろすときにゆっくり耐え、上腕二頭筋のストレッチを感じる'], ng: '腰を大きく反らせて反動で上げる / 肘が前に出すぎる' },
+      { id: 'ez-bar-curl', part: 'arm', name: 'EZバーアームカール', points: ['バーの曲がりに沿って自然に握り、手首への負担を抑える', '肘を固定したまま弧を描くように巻き上げ、トップでしっかり絞る', '下ろすときに肘を伸ばし切らず、負荷を乗せたまま繰り返す'], ng: '反動で体を揺らす / 下ろすときにストンと落とす' },
+      { id: 'french-press', part: 'arm', name: 'フレンチプレス', points: ['肘を頭の横あたりで固定し、外側に開きすぎないようにする', '頭の後ろへ深く下ろし、二の腕（三頭筋）のストレッチを感じる', '肘の位置をなるべく変えずに天井へ向かって押し上げる'], ng: '肘が左右に大きく開く / 勢いよく切り返して肘を痛める' },
+      { id: 'cable-pressdown', part: 'arm', name: 'ケーブルプレスダウン', points: ['肘を脇腹に固定したまま真下へ押し切る', '戻すときは前腕が床と平行より少し上までで止める', '手首を返さず真っ直ぐ保つ'], ng: '体重をかけて上から押し潰す / 肘が体から離れる' }
     ];
 
-    let allLogs = loadJson(LOGS_STORAGE_KEY, {});
-    let customExercises = loadJson(CUSTOM_EX_STORAGE_KEY, []);
+    // アプリの状態
+    let userName = localStorage.getItem(STORAGE_KEYS.userName) || '';
+    let groupId = localStorage.getItem(STORAGE_KEYS.groupId) || '';
+    let groupName = '';
+    let groupMembers = [];
+    let customExercises = [];
+    let allLogs = [];
+
+    let activeTab = 'exercises';
     let currentPart = 'all';
     let currentExerciseId = null;
+    let detailScope = 'me';
 
-    const listView = document.getElementById('list-view');
-    const detailView = document.getElementById('detail-view');
-    const listEl = document.getElementById('exercise-list');
-    const countLabel = document.getElementById('exercise-count');
-    const backBtn = document.getElementById('back-btn');
-    const weightInput = document.getElementById('input-weight');
-    const repsInput = document.getElementById('input-reps');
-    const memoInput = document.getElementById('input-memo');
-    const addSetBtn = document.getElementById('add-set-btn');
+    // カレンダー状態
+    const now = new Date();
+    let calYear = now.getFullYear();
+    let calMonth = now.getMonth();
+    let calSelectedDate = getTodayStr();
+    let calFilterUser = 'all';
 
-    // モーダル要素
-    const addModal = document.getElementById('add-modal');
-    const openAddModalBtn = document.getElementById('open-add-modal');
-    const cancelAddModalBtn = document.getElementById('cancel-add-modal');
-    const submitNewExerciseBtn = document.getElementById('submit-new-exercise');
-    const newExPart = document.getElementById('new-ex-part');
-    const newExName = document.getElementById('new-ex-name');
-    const newExPoints = document.getElementById('new-ex-points');
-    const newExNg = document.getElementById('new-ex-ng');
-    const customDeleteArea = document.getElementById('custom-delete-area');
-    const deleteExerciseBtn = document.getElementById('delete-exercise-btn');
+    let unsubscribers = [];
+    let pendingInviteGroupId = null;
 
-    function loadJson(key, fallback) {
-      try {
-        const data = JSON.parse(localStorage.getItem(key));
-        return data ?? fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function saveLogs() {
-      localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(allLogs));
-    }
-
-    function saveCustomExercises() {
-      localStorage.setItem(CUSTOM_EX_STORAGE_KEY, JSON.stringify(customExercises));
-    }
-
-    function getAllExercises() {
-      return [...DEFAULT_EXERCISES, ...customExercises];
-    }
-
+    // ユーティリティ
     function getTodayStr() {
       const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}/${m}/${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDisplayDate(iso) {
+      return iso.replaceAll('-', '/');
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -938,36 +961,216 @@
       return `${w} × ${rec.reps}回`;
     }
 
-    // 一覧画面の描画
+    function generateGroupCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function getAllExercises() {
+      return [...DEFAULT_EXERCISES, ...customExercises];
+    }
+
+    function getInviteUrl(code) {
+      const base = location.origin + location.pathname;
+      return `${base}?group=${encodeURIComponent(code)}`;
+    }
+
+    // ローカル保存の読み書き
+    function loadLocalData() {
+      try {
+        allLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.localLogs)) || [];
+      } catch { allLogs = []; }
+      try {
+        customExercises = JSON.parse(localStorage.getItem(STORAGE_KEYS.localCustomEx)) || [];
+      } catch { customExercises = []; }
+      groupMembers = userName ? [userName] : [];
+      groupName = '';
+    }
+
+    function saveLocalData() {
+      localStorage.setItem(STORAGE_KEYS.localLogs, JSON.stringify(allLogs));
+      localStorage.setItem(STORAGE_KEYS.localCustomEx, JSON.stringify(customExercises));
+    }
+
+    // Firestore リアルタイム購読の開始・停止
+    function clearSubscriptions() {
+      unsubscribers.forEach(fn => fn());
+      unsubscribers = [];
+    }
+
+    async function connectToGroup(targetGroupId) {
+      clearSubscriptions();
+      if (!isFirebaseConfigured || !targetGroupId) {
+        loadLocalData();
+        renderAll();
+        return;
+      }
+
+      const groupRef = doc(db, 'groups', targetGroupId);
+      const groupSnap = await getDoc(groupRef);
+      if (!groupSnap.exists()) {
+        alert('指定されたグループが見つかりませんでした。個人モードに戻ります。');
+        groupId = '';
+        localStorage.removeItem(STORAGE_KEYS.groupId);
+        loadLocalData();
+        renderAll();
+        return;
+      }
+
+      groupName = groupSnap.data().name || '筋トレグループ';
+
+      if (userName) {
+        await setDoc(doc(db, 'groups', targetGroupId, 'members', encodeURIComponent(userName)), {
+          name: userName,
+          updatedAt: Date.now()
+        }, { merge: true });
+      }
+
+      unsubscribers.push(onSnapshot(groupRef, snap => {
+        if (snap.exists()) {
+          groupName = snap.data().name || '筋トレグループ';
+          renderTopBar();
+          renderGroupView();
+        }
+      }));
+
+      unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'members'), snap => {
+        groupMembers = snap.docs.map(d => d.data().name).filter(Boolean).sort();
+        renderGroupView();
+        renderCalendarView();
+      }));
+
+      unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'customExercises'), snap => {
+        customExercises = snap.docs
+          .map(d => ({ ...d.data(), id: d.id, isCustom: true }))
+          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        renderList();
+        if (currentExerciseId) openDetail(currentExerciseId, true);
+      }));
+
+      unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'logs'), snap => {
+        allLogs = snap.docs
+          .map(d => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        renderList();
+        if (currentExerciseId) renderDetailLogs(currentExerciseId);
+        renderCalendarView();
+      }));
+
+      renderAll();
+    }
+
+    // データの追加・削除
+    async function saveNewLog(record) {
+      if (isFirebaseConfigured && groupId) {
+        await setDoc(doc(db, 'groups', groupId, 'logs', record.id), record);
+      } else {
+        allLogs.push(record);
+        saveLocalData();
+        renderAll();
+      }
+    }
+
+    async function removeLog(logId) {
+      if (isFirebaseConfigured && groupId) {
+        await deleteDoc(doc(db, 'groups', groupId, 'logs', logId));
+      } else {
+        allLogs = allLogs.filter(l => l.id !== logId);
+        saveLocalData();
+        renderAll();
+      }
+    }
+
+    async function saveNewExercise(ex) {
+      if (isFirebaseConfigured && groupId) {
+        await setDoc(doc(db, 'groups', groupId, 'customExercises', ex.id), ex);
+      } else {
+        customExercises.push(ex);
+        saveLocalData();
+        renderAll();
+      }
+    }
+
+    async function removeCustomExercise(exId) {
+      if (isFirebaseConfigured && groupId) {
+        await deleteDoc(doc(db, 'groups', groupId, 'customExercises', exId));
+      } else {
+        customExercises = customExercises.filter(e => e.id !== exId);
+        allLogs = allLogs.filter(l => l.exerciseId !== exId);
+        saveLocalData();
+        renderAll();
+      }
+    }
+
+    // 画面切り替え
+    function switchTab(tab) {
+      activeTab = tab;
+      currentExerciseId = null;
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+
+      document.getElementById('list-view').classList.toggle('hidden', tab !== 'exercises');
+      document.getElementById('detail-view').classList.add('hidden');
+      document.getElementById('calendar-view').classList.toggle('hidden', tab !== 'calendar');
+      document.getElementById('group-view').classList.toggle('hidden', tab !== 'group');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+
+      if (tab === 'exercises') renderList();
+      if (tab === 'calendar') renderCalendarView();
+      if (tab === 'group') renderGroupView();
+      window.scrollTo(0, 0);
+    }
+
+    // 上部バー描画
+    function renderTopBar() {
+      document.getElementById('header-user-name').textContent = userName ? `👤 ${userName}` : 'ユーザー未設定';
+      const badge = document.getElementById('header-group-badge');
+      if (isFirebaseConfigured && groupId) {
+        badge.textContent = `👥 ${groupName || groupId}（同期中）`;
+        badge.className = 'status-pill synced';
+      } else {
+        badge.textContent = '個人モード（端末内）';
+        badge.className = 'status-pill local';
+      }
+      document.getElementById('firebase-warn').classList.toggle('hidden', isFirebaseConfigured);
+    }
+
+    // ① 種目一覧の描画
     function renderList() {
       const today = getTodayStr();
       const allEx = getAllExercises();
       const filtered = allEx.filter(ex => currentPart === 'all' || ex.part === currentPart);
+      document.getElementById('exercise-count').textContent = `表示中：${filtered.length}種目`;
 
-      countLabel.textContent = `表示中：${filtered.length}種目`;
-
+      const listEl = document.getElementById('exercise-list');
       listEl.innerHTML = filtered.map(ex => {
-        const logs = allLogs[ex.id] || [];
-        const todayLogs = logs.filter(r => r.date === today);
-        let summaryText = 'まだ記録なし';
+        const myLogs = allLogs.filter(l => l.exerciseId === ex.id && l.userName === userName);
+        const todayMyLogs = myLogs.filter(l => l.date === today);
+        const todayGroupCount = allLogs.filter(l => l.exerciseId === ex.id && l.date === today && l.userName !== userName).length;
 
-        if (logs.length > 0) {
-          const latestDate = logs[logs.length - 1].date;
-          const latestDayLogs = logs.filter(r => r.date === latestDate);
-          const lastSet = latestDayLogs[latestDayLogs.length - 1];
-          const label = latestDate === today ? '今日' : latestDate.slice(5);
-          summaryText = `${label}：${formatSetValue(lastSet)}（全${latestDayLogs.length}セット）`;
+        let summaryText = '自分の記録なし';
+        if (myLogs.length > 0) {
+          const latestDate = myLogs[myLogs.length - 1].date;
+          const latestDay = myLogs.filter(l => l.date === latestDate);
+          const lastSet = latestDay[latestDay.length - 1];
+          const label = latestDate === today ? '今日' : latestDate.slice(5).replace('-', '/');
+          summaryText = `自分(${label})：${formatSetValue(lastSet)}（${latestDay.length}セット）`;
         }
-
-        const partLabel = PART_LABELS[ex.part] || ex.part;
 
         return `
           <article class="exercise-card" data-id="${escapeHtml(ex.id)}">
             <div class="card-info">
               <div class="card-top">
-                <span class="badge">${escapeHtml(partLabel)}</span>
+                <span class="badge">${escapeHtml(PART_LABELS[ex.part] || ex.part)}</span>
                 ${ex.isCustom ? '<span class="custom-badge">追加種目</span>' : ''}
-                ${todayLogs.length > 0 ? `<span class="today-badge">今日 ${todayLogs.length}セット</span>` : ''}
+                ${todayMyLogs.length > 0 ? `<span class="today-badge">今日 ${todayMyLogs.length}セット</span>` : ''}
+                ${todayGroupCount > 0 ? `<span class="user-chip">仲間が今日実施</span>` : ''}
               </div>
               <h2>${escapeHtml(ex.name)}</h2>
               <div class="card-sub">${escapeHtml(summaryText)}</div>
@@ -978,38 +1181,96 @@
       }).join('');
 
       listEl.querySelectorAll('.exercise-card').forEach(card => {
-        card.addEventListener('click', () => {
-          location.hash = card.dataset.id;
-        });
+        card.addEventListener('click', () => openDetail(card.dataset.id));
       });
     }
 
-    // 種目専用画面のセット・履歴を描画
+    // ② 種目専用画面を開く
+    function openDetail(exId, keepInput = false) {
+      const ex = getAllExercises().find(e => e.id === exId);
+      if (!ex) {
+        switchTab('exercises');
+        return;
+      }
+      currentExerciseId = exId;
+      document.getElementById('list-view').classList.add('hidden');
+      document.getElementById('calendar-view').classList.add('hidden');
+      document.getElementById('group-view').classList.add('hidden');
+      document.getElementById('detail-view').classList.remove('hidden');
+
+      document.getElementById('detail-badge').textContent = PART_LABELS[ex.part] || ex.part;
+      document.getElementById('detail-name').textContent = ex.name;
+      document.getElementById('detail-input-user').textContent = userName || '自分';
+
+      const pointsEl = document.getElementById('detail-points');
+      const ngEl = document.getElementById('detail-ng');
+      const pointsSection = document.getElementById('points-section');
+      const hasPoints = ex.points && ex.points.length > 0;
+      const hasNg = ex.ng && ex.ng.trim() !== '';
+
+      if (hasPoints || hasNg) {
+        pointsSection.classList.remove('hidden');
+        pointsEl.innerHTML = hasPoints ? ex.points.map(p => `<li>${escapeHtml(p)}</li>`).join('') : '';
+        pointsEl.classList.toggle('hidden', !hasPoints);
+        if (hasNg) {
+          ngEl.textContent = `NG：${ex.ng}`;
+          ngEl.classList.remove('hidden');
+        } else {
+          ngEl.classList.add('hidden');
+        }
+      } else {
+        pointsSection.classList.add('hidden');
+      }
+
+      document.getElementById('custom-delete-area').classList.toggle('hidden', !ex.isCustom);
+
+      if (!keepInput) {
+        const myLogs = allLogs.filter(l => l.exerciseId === exId && l.userName === userName);
+        const last = myLogs[myLogs.length - 1];
+        document.getElementById('input-weight').value = last ? last.weight : '';
+        document.getElementById('input-reps').value = last ? last.reps : '';
+        document.getElementById('input-memo').value = '';
+        window.scrollTo(0, 0);
+      }
+
+      renderDetailLogs(exId);
+    }
+
     function renderDetailLogs(exId) {
       const today = getTodayStr();
-      const logs = allLogs[exId] || [];
-      const todayLogs = logs.filter(r => r.date === today);
-      const pastLogs = logs.filter(r => r.date !== today);
+      document.getElementById('today-date-label').textContent = formatDisplayDate(today);
 
-      document.getElementById('today-date-label').textContent = today;
-      document.getElementById('today-count').textContent = `${todayLogs.length}セット`;
+      const targetLogs = allLogs.filter(l => {
+        if (l.exerciseId !== exId) return false;
+        if (detailScope === 'me') return l.userName === userName;
+        return true;
+      });
+
+      const todayLogs = targetLogs.filter(l => l.date === today);
+      const pastLogs = targetLogs.filter(l => l.date !== today);
 
       const todayListEl = document.getElementById('today-list');
       if (todayLogs.length === 0) {
-        todayListEl.innerHTML = '<li class="empty-msg">まだ今日の記録はありません</li>';
+        todayListEl.innerHTML = '<li class="empty-msg">今日の記録はまだありません</li>';
       } else {
-        todayListEl.innerHTML = todayLogs.map((rec, idx) => `
-          <li class="set-item">
-            <div>
-              <div class="set-main">
-                <span class="set-num">${idx + 1}セット目</span>
-                <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
+        const userSetCounter = {};
+        todayListEl.innerHTML = todayLogs.map(rec => {
+          userSetCounter[rec.userName] = (userSetCounter[rec.userName] || 0) + 1;
+          const canDelete = rec.userName === userName;
+          return `
+            <li class="set-item">
+              <div>
+                <div class="set-main">
+                  ${detailScope === 'all' ? `<span class="user-chip">${escapeHtml(rec.userName)}</span>` : ''}
+                  <span class="set-num">${userSetCounter[rec.userName]}セット目</span>
+                  <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
+                </div>
+                ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
               </div>
-              ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
-            </div>
-            <button class="delete-btn" data-id="${rec.id}">削除</button>
-          </li>
-        `).join('');
+              ${canDelete ? `<button class="delete-btn" data-id="${escapeHtml(rec.id)}">削除</button>` : ''}
+            </li>
+          `;
+        }).join('');
       }
 
       const pastEl = document.getElementById('past-history');
@@ -1023,219 +1284,228 @@
         });
         const sortedDates = Object.keys(grouped).sort((a, b) => (a < b ? 1 : -1));
 
-        pastEl.innerHTML = sortedDates.map(date => `
-          <div class="past-day">
-            <div class="past-date-header">${escapeHtml(date)}（${grouped[date].length}セット）</div>
-            <ul class="set-list">
-              ${grouped[date].map((rec, idx) => `
-                <li class="set-item">
-                  <div>
-                    <div class="set-main">
-                      <span class="set-num">${idx + 1}セット目</span>
-                      <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
-                    </div>
-                    ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
-                  </div>
-                  <button class="delete-btn" data-id="${rec.id}">削除</button>
-                </li>
-              `).join('')}
-            </ul>
-          </div>
-        `).join('');
+        pastEl.innerHTML = sortedDates.map(date => {
+          const userSetCounter = {};
+          return `
+            <div class="past-day">
+              <div class="past-date-header">${escapeHtml(formatDisplayDate(date))}（${grouped[date].length}セット）</div>
+              <ul class="set-list">
+                ${grouped[date].map(rec => {
+                  userSetCounter[rec.userName] = (userSetCounter[rec.userName] || 0) + 1;
+                  const canDelete = rec.userName === userName;
+                  return `
+                    <li class="set-item">
+                      <div>
+                        <div class="set-main">
+                          ${detailScope === 'all' ? `<span class="user-chip">${escapeHtml(rec.userName)}</span>` : ''}
+                          <span class="set-num">${userSetCounter[rec.userName]}セット目</span>
+                          <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
+                        </div>
+                        ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
+                      </div>
+                      ${canDelete ? `<button class="delete-btn" data-id="${escapeHtml(rec.id)}">削除</button>` : ''}
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+            </div>
+          `;
+        }).join('');
       }
 
-      detailView.querySelectorAll('.delete-btn').forEach(btn => {
+      document.getElementById('detail-view').querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => removeLog(btn.dataset.id));
+      });
+    }
+
+    // ③ カレンダー画面の描画
+    function renderCalendarView() {
+      const memberSet = new Set(groupMembers);
+      if (userName) memberSet.add(userName);
+      allLogs.forEach(l => { if (l.userName) memberSet.add(l.userName); });
+      const members = Array.from(memberSet);
+
+      const pillsEl = document.getElementById('cal-member-pills');
+      const pillItems = [
+        { key: 'all', label: 'グループ全員' },
+        { key: 'me', label: `自分 (${userName || '-'})` },
+        ...members.filter(m => m !== userName).map(m => ({ key: m, label: m }))
+      ];
+      if (!pillItems.some(p => p.key === calFilterUser)) calFilterUser = 'all';
+
+      pillsEl.innerHTML = pillItems.map(p => `
+        <button class="pill-btn ${calFilterUser === p.key ? 'active' : ''}" data-user="${escapeHtml(p.key)}">
+          ${escapeHtml(p.label)}
+        </button>
+      `).join('');
+
+      pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const targetId = Number(btn.dataset.id);
-          allLogs[exId] = (allLogs[exId] || []).filter(item => item.id !== targetId);
-          saveLogs();
-          renderDetailLogs(exId);
+          calFilterUser = btn.dataset.user;
+          renderCalendarView();
         });
       });
-    }
 
-    // 種目専用画面を開く
-    function openDetail(exId) {
-      const ex = getAllExercises().find(e => e.id === exId);
-      if (!ex) {
-        showList();
-        return;
-      }
-      currentExerciseId = exId;
-
-      document.getElementById('detail-badge').textContent = PART_LABELS[ex.part] || ex.part;
-      document.getElementById('detail-name').textContent = ex.name;
-
-      const pointsEl = document.getElementById('detail-points');
-      const ngEl = document.getElementById('detail-ng');
-      const pointsSection = document.getElementById('points-section');
-
-      const hasPoints = ex.points && ex.points.length > 0;
-      const hasNg = ex.ng && ex.ng.trim() !== '';
-
-      if (hasPoints || hasNg) {
-        pointsSection.classList.remove('hidden');
-        pointsEl.innerHTML = hasPoints
-          ? ex.points.map(p => `<li>${escapeHtml(p)}</li>`).join('')
-          : '';
-        pointsEl.classList.toggle('hidden', !hasPoints);
-
-        if (hasNg) {
-          ngEl.textContent = `NG：${ex.ng}`;
-          ngEl.classList.remove('hidden');
-        } else {
-          ngEl.classList.add('hidden');
-        }
-      } else {
-        pointsSection.classList.add('hidden');
-      }
-
-      customDeleteArea.classList.toggle('hidden', !ex.isCustom);
-
-      const logs = allLogs[exId] || [];
-      const last = logs[logs.length - 1];
-      weightInput.value = last ? last.weight : '';
-      repsInput.value = last ? last.reps : '';
-      memoInput.value = '';
-
-      renderDetailLogs(exId);
-
-      listView.classList.add('hidden');
-      detailView.classList.remove('hidden');
-      window.scrollTo(0, 0);
-    }
-
-    // 一覧画面に戻る
-    function showList() {
-      currentExerciseId = null;
-      detailView.classList.add('hidden');
-      listView.classList.remove('hidden');
-      renderList();
-    }
-
-    function handleRoute() {
-      const hashId = location.hash.replace('#', '');
-      if (hashId && getAllExercises().some(e => e.id === hashId)) {
-        openDetail(hashId);
-      } else {
-        showList();
-      }
-    }
-
-    window.addEventListener('hashchange', handleRoute);
-
-    backBtn.addEventListener('click', () => {
-      if (location.hash) {
-        location.hash = '';
-      } else {
-        showList();
-      }
-    });
-
-    // セット記録を追加
-    addSetBtn.addEventListener('click', () => {
-      if (!currentExerciseId) return;
-
-      const weight = weightInput.value.trim();
-      const reps = repsInput.value.trim();
-      const memo = memoInput.value.trim();
-
-      if (!reps) {
-        alert('回数を入力してください');
-        repsInput.focus();
-        return;
-      }
-
-      if (!allLogs[currentExerciseId]) allLogs[currentExerciseId] = [];
-      allLogs[currentExerciseId].push({
-        id: Date.now(),
-        date: getTodayStr(),
-        weight,
-        reps,
-        memo
+      const filteredLogs = allLogs.filter(l => {
+        if (calFilterUser === 'all') return true;
+        if (calFilterUser === 'me') return l.userName === userName;
+        return l.userName === calFilterUser;
       });
-      saveLogs();
 
-      memoInput.value = '';
-      renderDetailLogs(currentExerciseId);
+      const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
 
-      addSetBtn.textContent = '記録しました！';
-      addSetBtn.classList.add('saved');
-      setTimeout(() => {
-        addSetBtn.textContent = '＋ このセットを記録';
-        addSetBtn.classList.remove('saved');
-      }, 900);
-    });
+      const statsTargetUser = calFilterUser === 'all' || calFilterUser === 'me' ? userName : calFilterUser;
+      const statsLogs = allLogs.filter(l => l.userName === statsTargetUser);
+      const monthDaysSet = new Set(statsLogs.filter(l => l.date.startsWith(monthPrefix)).map(l => l.date));
+      const totalDaysSet = new Set(statsLogs.map(l => l.date));
 
-    // 新しい種目を追加モーダルの制御
-    openAddModalBtn.addEventListener('click', () => {
-      if (currentPart !== 'all') {
-        newExPart.value = currentPart;
+      document.getElementById('stat-month-label').textContent =
+        `${calMonth + 1}月のジム回数（${statsTargetUser || '自分'}）`;
+      document.getElementById('stat-month-count').textContent = `${monthDaysSet.size}回`;
+      document.getElementById('stat-total-count').textContent = `${totalDaysSet.size}回`;
+
+      const rankingWrap = document.getElementById('member-ranking-wrap');
+      if (members.length > 1) {
+        rankingWrap.classList.remove('hidden');
+        const counts = members.map(m => {
+          const days = new Set(allLogs.filter(l => l.userName === m && l.date.startsWith(monthPrefix)).map(l => l.date));
+          return { name: m, count: days.size };
+        }).sort((a, b) => b.count - a.count);
+
+        document.getElementById('member-ranking-list').innerHTML = counts.map(c => `
+          <div class="member-stat-chip">
+            <strong>${escapeHtml(c.name)}</strong>：${c.count}回
+          </div>
+        `).join('');
+      } else {
+        rankingWrap.classList.add('hidden');
       }
-      newExName.value = '';
-      newExPoints.value = '';
-      newExNg.value = '';
-      addModal.classList.remove('hidden');
-      newExName.focus();
-    });
 
-    function closeAddModal() {
-      addModal.classList.add('hidden');
+      document.getElementById('cal-month-label').textContent = `${calYear}年 ${calMonth + 1}月`;
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayStr = getTodayStr();
+
+      const dayMap = {};
+      filteredLogs.forEach(l => {
+        if (!l.date.startsWith(monthPrefix)) return;
+        if (!dayMap[l.date]) dayMap[l.date] = { me: false, other: false };
+        if (l.userName === userName) dayMap[l.date].me = true;
+        else dayMap[l.date].other = true;
+      });
+
+      const gridEl = document.getElementById('cal-grid');
+      let cellsHtml = '';
+      for (let i = 0; i < firstDay; i++) {
+        cellsHtml += '<div class="cal-day empty"></div>';
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${monthPrefix}-${String(d).padStart(2, '0')}`;
+        const info = dayMap[dateStr];
+        const classes = ['cal-day'];
+        if (dateStr === todayStr) classes.push('today');
+        if (dateStr === calSelectedDate) classes.push('selected');
+
+        let dotsHtml = '';
+        if (info?.me) dotsHtml += '<span class="cal-dot"></span>';
+        if (info?.other) dotsHtml += '<span class="cal-dot other"></span>';
+
+        cellsHtml += `
+          <button class="${classes.join(' ')}" data-date="${dateStr}">
+            <span>${d}</span>
+            <div class="cal-dots">${dotsHtml}</div>
+          </button>
+        `;
+      }
+      gridEl.innerHTML = cellsHtml;
+
+      gridEl.querySelectorAll('.cal-day[data-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          calSelectedDate = btn.dataset.date;
+          renderCalendarView();
+        });
+      });
+
+      document.getElementById('selected-date-title').textContent =
+        `${formatDisplayDate(calSelectedDate)} のトレーニング内容`;
+
+      const dayLogs = filteredLogs.filter(l => l.date === calSelectedDate);
+      const detailBox = document.getElementById('selected-date-details');
+
+      if (dayLogs.length === 0) {
+        detailBox.innerHTML = '<p class="empty-msg">この日の記録はありません</p>';
+      } else {
+        const byUser = {};
+        dayLogs.forEach(l => {
+          if (!byUser[l.userName]) byUser[l.userName] = {};
+          const exKey = l.exerciseName || l.exerciseId;
+          if (!byUser[l.userName][exKey]) byUser[l.userName][exKey] = [];
+          byUser[l.userName][exKey].push(l);
+        });
+
+        detailBox.innerHTML = Object.entries(byUser).map(([uName, exObj]) => {
+          const totalSets = Object.values(exObj).reduce((sum, arr) => sum + arr.length, 0);
+          return `
+            <div class="day-user-block">
+              <div class="day-user-header">
+                <span>👤 ${escapeHtml(uName)}</span>
+                <span style="font-size: 0.78rem; color: var(--muted);">${Object.keys(exObj).length}種目 / ${totalSets}セット</span>
+              </div>
+              ${Object.entries(exObj).map(([exName, sets]) => `
+                <div class="day-ex-group">
+                  <div class="day-ex-title">${escapeHtml(exName)}</div>
+                  ${sets.map((s, idx) => `
+                    <div class="day-set-line">
+                      ${idx + 1}セット目：<strong>${escapeHtml(formatSetValue(s))}</strong>
+                      ${s.memo ? `<span style="color: var(--muted);">（${escapeHtml(s.memo)}）</span>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }).join('');
+      }
     }
 
-    cancelAddModalBtn.addEventListener('click', closeAddModal);
-    addModal.addEventListener('click', (e) => {
-      if (e.target === addModal) closeAddModal();
-    });
+    // ④ グループ管理画面の描画
+    function renderGroupView() {
+      document.getElementById('settings-username').value = userName;
+      const activeInfo = document.getElementById('group-active-info');
+      const noneInfo = document.getElementById('group-none-info');
 
-    submitNewExerciseBtn.addEventListener('click', () => {
-      const part = newExPart.value;
-      const name = newExName.value.trim();
-      const points = newExPoints.value
-        .split('\n')
-        .map(line => line.trim())
-        .filter(line => line.length > 0);
-      const ng = newExNg.value.trim();
+      if (isFirebaseConfigured && groupId) {
+        activeInfo.classList.remove('hidden');
+        noneInfo.classList.add('hidden');
+        document.getElementById('display-group-name').textContent = groupName || '筋トレグループ';
+        document.getElementById('display-group-code').textContent = groupId;
+        document.getElementById('display-invite-url').textContent = getInviteUrl(groupId);
 
-      if (!name) {
-        alert('種目名を入力してください');
-        newExName.focus();
-        return;
+        const membersEl = document.getElementById('group-members-list');
+        membersEl.innerHTML = groupMembers.length > 0
+          ? groupMembers.map(m => `<div class="member-stat-chip">👤 ${escapeHtml(m)}</div>`).join('')
+          : '<span class="empty-msg">メンバー情報を読み込み中...</span>';
+      } else {
+        activeInfo.classList.add('hidden');
+        noneInfo.classList.remove('hidden');
       }
+    }
 
-      const newEx = {
-        id: 'custom-' + Date.now(),
-        part,
-        name,
-        points,
-        ng,
-        isCustom: true
-      };
-
-      customExercises.push(newEx);
-      saveCustomExercises();
-      closeAddModal();
+    function renderAll() {
+      renderTopBar();
       renderList();
+      if (currentExerciseId) renderDetailLogs(currentExerciseId);
+      if (activeTab === 'calendar') renderCalendarView();
+      if (activeTab === 'group') renderGroupView();
+    }
+
+    // ===== イベント設定 =====
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+    document.getElementById('quick-group-btn').addEventListener('click', () => switchTab('group'));
 
-    // 追加種目の削除
-    deleteExerciseBtn.addEventListener('click', () => {
-      if (!currentExerciseId) return;
-      const ex = customExercises.find(e => e.id === currentExerciseId);
-      if (!ex) return;
-
-      if (!confirm(`「${ex.name}」を削除しますか？（この種目の記録も削除されます）`)) {
-        return;
-      }
-
-      customExercises = customExercises.filter(e => e.id !== currentExerciseId);
-      delete allLogs[currentExerciseId];
-      saveCustomExercises();
-      saveLogs();
-      location.hash = '';
-    });
-
-    // 部位タブ切り替え
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -1245,8 +1515,251 @@
       });
     });
 
-    // 初期表示
-    handleRoute();
+    document.getElementById('back-btn').addEventListener('click', () => switchTab('exercises'));
+    document.querySelectorAll('#detail-scope-pills .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#detail-scope-pills .pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        detailScope = btn.dataset.scope;
+        if (currentExerciseId) renderDetailLogs(currentExerciseId);
+      });
+    });
+
+    document.getElementById('add-set-btn').addEventListener('click', async () => {
+      if (!currentExerciseId) return;
+      if (!userName) {
+        openWelcomeModal();
+        return;
+      }
+
+      const weight = document.getElementById('input-weight').value.trim();
+      const reps = document.getElementById('input-reps').value.trim();
+      const memo = document.getElementById('input-memo').value.trim();
+      if (!reps) {
+        alert('回数を入力してください');
+        document.getElementById('input-reps').focus();
+        return;
+      }
+
+      const ex = getAllExercises().find(e => e.id === currentExerciseId);
+      const record = {
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        date: getTodayStr(),
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        part: ex.part,
+        userName,
+        weight,
+        reps,
+        memo,
+        createdAt: Date.now()
+      };
+
+      await saveNewLog(record);
+      document.getElementById('input-memo').value = '';
+
+      const btn = document.getElementById('add-set-btn');
+      btn.textContent = '記録しました！';
+      btn.classList.add('saved');
+      setTimeout(() => {
+        btn.textContent = '＋ このセットを記録';
+        btn.classList.remove('saved');
+      }, 900);
+    });
+
+    const addModal = document.getElementById('add-modal');
+    document.getElementById('open-add-modal').addEventListener('click', () => {
+      if (currentPart !== 'all') document.getElementById('new-ex-part').value = currentPart;
+      document.getElementById('new-ex-name').value = '';
+      document.getElementById('new-ex-points').value = '';
+      document.getElementById('new-ex-ng').value = '';
+      addModal.classList.remove('hidden');
+      document.getElementById('new-ex-name').focus();
+    });
+    document.getElementById('cancel-add-modal').addEventListener('click', () => addModal.classList.add('hidden'));
+    addModal.addEventListener('click', e => { if (e.target === addModal) addModal.classList.add('hidden'); });
+
+    document.getElementById('submit-new-exercise').addEventListener('click', async () => {
+      const part = document.getElementById('new-ex-part').value;
+      const name = document.getElementById('new-ex-name').value.trim();
+      const points = document.getElementById('new-ex-points').value
+        .split('\n').map(s => s.trim()).filter(Boolean);
+      const ng = document.getElementById('new-ex-ng').value.trim();
+
+      if (!name) {
+        alert('種目名を入力してください');
+        return;
+      }
+
+      const newEx = {
+        id: 'custom-' + Date.now(),
+        part,
+        name,
+        points,
+        ng,
+        createdBy: userName || '不明',
+        createdAt: Date.now(),
+        isCustom: true
+      };
+
+      await saveNewExercise(newEx);
+      addModal.classList.add('hidden');
+    });
+
+    document.getElementById('delete-exercise-btn').addEventListener('click', async () => {
+      if (!currentExerciseId) return;
+      const ex = customExercises.find(e => e.id === currentExerciseId);
+      if (!ex) return;
+      if (!confirm(`「${ex.name}」を一覧から削除しますか？`)) return;
+      await removeCustomExercise(currentExerciseId);
+      switchTab('exercises');
+    });
+
+    document.getElementById('cal-prev').addEventListener('click', () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      renderCalendarView();
+    });
+    document.getElementById('cal-next').addEventListener('click', () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendarView();
+    });
+
+    document.getElementById('save-username-btn').addEventListener('click', async () => {
+      const name = document.getElementById('settings-username').value.trim();
+      if (!name) { alert('ユーザー名を入力してください'); return; }
+      userName = name;
+      localStorage.setItem(STORAGE_KEYS.userName, userName);
+      if (isFirebaseConfigured && groupId) {
+        await setDoc(doc(db, 'groups', groupId, 'members', encodeURIComponent(userName)), {
+          name: userName,
+          updatedAt: Date.now()
+        }, { merge: true });
+      }
+      renderAll();
+      alert('ユーザー名を保存しました');
+    });
+
+    document.getElementById('create-group-btn').addEventListener('click', async () => {
+      if (!isFirebaseConfigured) {
+        alert('先に index.html に Firebase の設定を貼り付けてください。');
+        return;
+      }
+      if (!userName) { openWelcomeModal(); return; }
+      const name = document.getElementById('create-group-name').value.trim() || '筋トレグループ';
+      const newCode = generateGroupCode();
+
+      await setDoc(doc(db, 'groups', newCode), {
+        name,
+        createdBy: userName,
+        createdAt: Date.now()
+      });
+
+      groupId = newCode;
+      localStorage.setItem(STORAGE_KEYS.groupId, groupId);
+      document.getElementById('create-group-name').value = '';
+      await connectToGroup(groupId);
+      alert(`グループ「${name}」を作成しました！招待リンクを仲間に送ってください。`);
+    });
+
+    document.getElementById('join-group-btn').addEventListener('click', async () => {
+      if (!isFirebaseConfigured) {
+        alert('先に index.html に Firebase の設定を貼り付けてください。');
+        return;
+      }
+      if (!userName) { openWelcomeModal(); return; }
+      const code = document.getElementById('join-group-code').value.trim().toUpperCase();
+      if (!code) { alert('招待コードを入力してください'); return; }
+
+      const snap = await getDoc(doc(db, 'groups', code));
+      if (!snap.exists()) {
+        alert('その招待コードのグループが見つかりません。コードを確認してください。');
+        return;
+      }
+
+      groupId = code;
+      localStorage.setItem(STORAGE_KEYS.groupId, groupId);
+      document.getElementById('join-group-code').value = '';
+      await connectToGroup(groupId);
+      alert(`グループ「${snap.data().name}」に参加しました！`);
+    });
+
+    document.getElementById('copy-invite-btn').addEventListener('click', async () => {
+      if (!groupId) return;
+      const url = getInviteUrl(groupId);
+      try {
+        await navigator.clipboard.writeText(url);
+        const btn = document.getElementById('copy-invite-btn');
+        btn.textContent = '招待リンクをコピーしました！';
+        btn.classList.add('saved');
+        setTimeout(() => {
+          btn.textContent = '招待リンクをコピー（LINE等で共有）';
+          btn.classList.remove('saved');
+        }, 1400);
+      } catch {
+        prompt('下のURLをコピーして送ってください', url);
+      }
+    });
+
+    document.getElementById('leave-group-btn').addEventListener('click', () => {
+      if (!confirm('グループから抜けて個人モードに戻りますか？（グループ上の過去記録は残ります）')) return;
+      groupId = '';
+      localStorage.removeItem(STORAGE_KEYS.groupId);
+      connectToGroup('');
+    });
+
+    const welcomeModal = document.getElementById('welcome-modal');
+    function openWelcomeModal(inviteCode = null) {
+      pendingInviteGroupId = inviteCode;
+      if (inviteCode) {
+        document.getElementById('welcome-title').textContent = 'グループへの招待';
+        document.getElementById('welcome-desc').textContent =
+          `グループ（コード：${inviteCode}）に参加します。グループ内で表示するユーザー名を設定してください。`;
+      } else {
+        document.getElementById('welcome-title').textContent = 'ユーザー名を設定';
+        document.getElementById('welcome-desc').textContent =
+          'カレンダーやグループ内で誰の記録かわかるように、表示名を入力してください。';
+      }
+      document.getElementById('welcome-username').value = userName;
+      welcomeModal.classList.remove('hidden');
+    }
+
+    document.getElementById('welcome-submit-btn').addEventListener('click', async () => {
+      const name = document.getElementById('welcome-username').value.trim();
+      if (!name) { alert('ユーザー名を入力してください'); return; }
+      userName = name;
+      localStorage.setItem(STORAGE_KEYS.userName, userName);
+      welcomeModal.classList.add('hidden');
+
+      if (pendingInviteGroupId && isFirebaseConfigured) {
+        groupId = pendingInviteGroupId;
+        localStorage.setItem(STORAGE_KEYS.groupId, groupId);
+        history.replaceState(null, '', location.pathname);
+        pendingInviteGroupId = null;
+        await connectToGroup(groupId);
+      } else {
+        await connectToGroup(groupId);
+      }
+    });
+
+    async function init() {
+      const urlGroup = new URLSearchParams(location.search).get('group');
+      if (urlGroup && isFirebaseConfigured) {
+        const cleanCode = urlGroup.trim().toUpperCase();
+        if (!userName || groupId !== cleanCode) {
+          openWelcomeModal(cleanCode);
+          return;
+        }
+      }
+
+      if (!userName) {
+        openWelcomeModal();
+      }
+      await connectToGroup(groupId);
+    }
+
+    init();
   </script>
 </body>
 </html>
