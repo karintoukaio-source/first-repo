@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>筋トレ フォーム確認メモ</title>
+  <style>
+    :root {
+      --bg: #111827;
+      --card: #1f2937;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.6;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    header h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    header p { font-size: 0.85rem; color: var(--muted); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+    .tab-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid #374151;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: bold;
+    }
+    .grid {
+      display: grid;
+      gap: 14px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #374151;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      background: #374151;
+      color: #93c5fd;
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 10px; }
+    .card ul { padding-left: 18px; margin-bottom: 10px; }
+    .card li { margin-bottom: 4px; font-size: 0.95rem; }
+    .ng {
+      font-size: 0.85rem;
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.1);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>筋トレ フォーム確認メモ</h1>
+    <p>セット前にサッと意識ポイントをチェック</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-part="all">すべて</button>
+    <button class="tab-btn" data-part="chest">胸</button>
+    <button class="tab-btn" data-part="back">背中</button>
+    <button class="tab-btn" data-part="shoulder">肩</button>
+    <button class="tab-btn" data-part="leg">脚</button>
+    <button class="tab-btn" data-part="arm">腕</button>
+  </nav>
+
+  <main class="grid">
+    <!-- 胸 -->
+    <article class="card" data-part="chest">
+      <span class="badge">胸</span>
+      <h2>ベンチプレス</h2>
+      <ul>
+        <li>肩甲骨を寄せて下げ（下制）、胸をしっかり張る</li>
+        <li>バーはみぞおち付近にコントロールして下ろす</li>
+        <li>両足で床を踏ん張り、全身を安定させて押し上げる</li>
+      </ul>
+      <div class="ng">NG：肩がすくむ / バーを首側に下ろす</div>
+    </article>
+
+    <article class="card" data-part="chest">
+      <span class="badge">胸</span>
+      <h2>インクラインダンベルプレス</h2>
+      <ul>
+        <li>ベンチの角度は30度前後に設定する</li>
+        <li>肘は開きすぎず、少し内側（ハの字）を保つ</li>
+        <li>鎖骨の少し上に向かって押し上げ、下ろすときに胸を伸ばす</li>
+      </ul>
+      <div class="ng">NG：角度を上げすぎて肩ばかりに効く</div>
+    </article>
+
+    <!-- 背中 -->
+    <article class="card" data-part="back">
+      <span class="badge">背中</span>
+      <h2>ラットプルダウン</h2>
+      <ul>
+        <li>腕で引かず「肘を脇腹に落とす」意識で引く</li>
+        <li>胸を張って鎖骨あたりへ引き、戻すときはゆっくり伸ばす</li>
+        <li>小指・薬指側で握ると背中に効かせやすい</li>
+      </ul>
+      <div class="ng">NG：反動で上体を倒しすぎる / 肩が上がったまま引く</div>
+    </article>
+
+    <article class="card" data-part="back">
+      <span class="badge">背中</span>
+      <h2>シーテッドロウ</h2>
+      <ul>
+        <li>骨盤を立てて背筋を伸ばす</li>
+        <li>みぞおち〜へそに向かって肘を後ろへ引く</li>
+        <li>引き切った位置で肩甲骨を寄せて1秒止める</li>
+      </ul>
+      <div class="ng">NG：背中が丸まる / 腕の力だけで引く</div>
+    </article>
+
+    <!-- 肩 -->
+    <article class="card" data-part="shoulder">
+      <span class="badge">肩</span>
+      <h2>サイドレイズ</h2>
+      <ul>
+        <li>肩をすくめず、遠くに放り投げるイメージで横に上げる</li>
+        <li>真横よりわずかに斜め前（肩甲骨面）に上げる</li>
+        <li>下ろすときに脱力せず、負荷を乗せたまま戻す</li>
+      </ul>
+      <div class="ng">NG：首の付け根（僧帽筋）に力が入る / 反動で振る</div>
+    </article>
+
+    <article class="card" data-part="shoulder">
+      <span class="badge">肩</span>
+      <h2>ショルダープレス</h2>
+      <ul>
+        <li>肘は体の真横より少し前に構える</li>
+        <li>腹圧をかけて腰が反らないように押し上げる</li>
+        <li>耳の横あたりまで深く下ろしてストレッチさせる</li>
+      </ul>
+      <div class="ng">NG：腰を反らせる / 肘を後ろに開きすぎる</div>
+    </article>
+
+    <!-- 脚 -->
+    <article class="card" data-part="leg">
+      <span class="badge">脚</span>
+      <h2>スクワット</h2>
+      <ul>
+        <li>股関節と膝を同時に曲げ、膝とつま先の向きを揃える</li>
+        <li>しゃがむ前に息を吸って腹圧を固める</li>
+        <li>足裏全体で床を真下に押して立ち上がる</li>
+      </ul>
+      <div class="ng">NG：膝が内側に入る / かかとが浮く</div>
+    </article>
+
+    <article class="card" data-part="leg">
+      <span class="badge">脚</span>
+      <h2>ブルガリアンスクワット</h2>
+      <ul>
+        <li>前脚の股関節に体重を乗せ、お尻を斜め後ろに引く</li>
+        <li>上体は軽く前傾させ、お尻と裏ももに効かせる</li>
+        <li>前脚のかかと〜足裏全体で床を押して立つ</li>
+      </ul>
+      <div class="ng">NG：後ろ脚で蹴ってしまう / 膝が前に出すぎる</div>
+    </article>
+
+    <!-- 腕 -->
+    <article class="card" data-part="arm">
+      <span class="badge">腕</span>
+      <h2>ダンベルカール</h2>
+      <ul>
+        <li>肘を体の横で固定し、前後にぶらさない</li>
+        <li>巻き上げながら小指側を軽く内側にひねる</li>
+        <li>下ろすときにゆっくり耐え、肘を伸ばし切らない</li>
+      </ul>
+      <div class="ng">NG：上体を反らして反動で持ち上げる</div>
+    </article>
+
+    <article class="card" data-part="arm">
+      <span class="badge">腕</span>
+      <h2>ケーブルプレスダウン</h2>
+      <ul>
+        <li>肘を脇腹に固定したまま真下へ押し切る</li>
+        <li>戻すときは前腕が床と平行より少し上までで止める</li>
+        <li>手首を返さず真っ直ぐ保つ</li>
+      </ul>
+      <div class="ng">NG：体重を乗せて上から押し潰す / 肘が体から離れる</div>
+    </article>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll('.tab-btn');
+    const cards = document.querySelectorAll('.card');
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const part = btn.dataset.part;
+
+        cards.forEach(card => {
+          if (part === 'all' || card.dataset.part === part) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
