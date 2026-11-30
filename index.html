@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>筋トレ フォーム確認メモ</title>
+  <title>筋トレ フォーム＆記録メモ</title>
   <style>
     :root {
       --bg: #111827;
       --card: #1f2937;
+      --input-bg: #111827;
+      --border: #374151;
       --text: #f9fafb;
       --muted: #9ca3af;
       --accent: #3b82f6;
+      --success: #10b981;
       --danger: #f87171;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,14 +28,14 @@
       text-align: center;
       margin-bottom: 16px;
     }
-    header h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    header h1 { font-size: 1.35rem; margin-bottom: 4px; }
     header p { font-size: 0.85rem; color: var(--muted); }
     .tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      padding: 8px 0 12px;
+      margin-bottom: 12px;
       position: sticky;
       top: 0;
       background: var(--bg);
@@ -41,7 +44,7 @@
     .tab-btn {
       background: var(--card);
       color: var(--text);
-      border: 1px solid #374151;
+      border: 1px solid var(--border);
       border-radius: 999px;
       padding: 8px 16px;
       font-size: 0.9rem;
@@ -55,42 +58,151 @@
     }
     .grid {
       display: grid;
-      gap: 14px;
+      gap: 16px;
       max-width: 720px;
-      margin: 0 auto;
+      margin: 0 auto 32px;
     }
     .card {
       background: var(--card);
       border-radius: 12px;
       padding: 16px;
-      border: 1px solid #374151;
+      border: 1px solid var(--border);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
     }
     .badge {
       display: inline-block;
       font-size: 0.75rem;
-      background: #374151;
+      background: var(--border);
       color: #93c5fd;
       padding: 2px 10px;
       border-radius: 999px;
-      margin-bottom: 6px;
+    }
+    .latest-record {
+      font-size: 0.8rem;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.12);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .latest-record.empty {
+      color: var(--muted);
+      background: rgba(156, 163, 175, 0.12);
     }
     .card h2 { font-size: 1.15rem; margin-bottom: 10px; }
-    .card ul { padding-left: 18px; margin-bottom: 10px; }
-    .card li { margin-bottom: 4px; font-size: 0.95rem; }
+    .card ul.points { padding-left: 18px; margin-bottom: 10px; }
+    .card ul.points li { margin-bottom: 4px; font-size: 0.92rem; }
     .ng {
       font-size: 0.85rem;
       color: var(--danger);
       background: rgba(248, 113, 113, 0.1);
       padding: 8px 10px;
       border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    /* 記録エリア */
+    .log-section {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .field input, .memo-input {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 16px;
+    }
+    .memo-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .save-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .save-btn.saved {
+      background: var(--success);
+    }
+    details.history-box {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    details.history-box summary {
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 0;
+    }
+    .history-list {
+      list-style: none;
+      margin-top: 8px;
+      display: grid;
+      gap: 6px;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--input-bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .history-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .history-memo {
+      font-size: 0.8rem;
+      color: #d1d5db;
+      margin-top: 2px;
+    }
+    .delete-btn {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      flex-shrink: 0;
     }
     .hidden { display: none; }
   </style>
 </head>
 <body>
   <header>
-    <h1>筋トレ フォーム確認メモ</h1>
-    <p>セット前にサッと意識ポイントをチェック</p>
+    <h1>筋トレ フォーム＆記録メモ</h1>
+    <p>意識ポイントの確認とトレーニング記録</p>
   </header>
 
   <nav class="tabs">
@@ -102,139 +214,309 @@
     <button class="tab-btn" data-part="arm">腕</button>
   </nav>
 
-  <main class="grid">
-    <!-- 胸 -->
-    <article class="card" data-part="chest">
-      <span class="badge">胸</span>
-      <h2>ベンチプレス</h2>
-      <ul>
-        <li>肩甲骨を寄せて下げ（下制）、胸をしっかり張る</li>
-        <li>バーはみぞおち付近にコントロールして下ろす</li>
-        <li>両足で床を踏ん張り、全身を安定させて押し上げる</li>
-      </ul>
-      <div class="ng">NG：肩がすくむ / バーを首側に下ろす</div>
-    </article>
-
-    <article class="card" data-part="chest">
-      <span class="badge">胸</span>
-      <h2>インクラインダンベルプレス</h2>
-      <ul>
-        <li>ベンチの角度は30度前後に設定する</li>
-        <li>肘は開きすぎず、少し内側（ハの字）を保つ</li>
-        <li>鎖骨の少し上に向かって押し上げ、下ろすときに胸を伸ばす</li>
-      </ul>
-      <div class="ng">NG：角度を上げすぎて肩ばかりに効く</div>
-    </article>
-
-    <!-- 背中 -->
-    <article class="card" data-part="back">
-      <span class="badge">背中</span>
-      <h2>ラットプルダウン</h2>
-      <ul>
-        <li>腕で引かず「肘を脇腹に落とす」意識で引く</li>
-        <li>胸を張って鎖骨あたりへ引き、戻すときはゆっくり伸ばす</li>
-        <li>小指・薬指側で握ると背中に効かせやすい</li>
-      </ul>
-      <div class="ng">NG：反動で上体を倒しすぎる / 肩が上がったまま引く</div>
-    </article>
-
-    <article class="card" data-part="back">
-      <span class="badge">背中</span>
-      <h2>シーテッドロウ</h2>
-      <ul>
-        <li>骨盤を立てて背筋を伸ばす</li>
-        <li>みぞおち〜へそに向かって肘を後ろへ引く</li>
-        <li>引き切った位置で肩甲骨を寄せて1秒止める</li>
-      </ul>
-      <div class="ng">NG：背中が丸まる / 腕の力だけで引く</div>
-    </article>
-
-    <!-- 肩 -->
-    <article class="card" data-part="shoulder">
-      <span class="badge">肩</span>
-      <h2>サイドレイズ</h2>
-      <ul>
-        <li>肩をすくめず、遠くに放り投げるイメージで横に上げる</li>
-        <li>真横よりわずかに斜め前（肩甲骨面）に上げる</li>
-        <li>下ろすときに脱力せず、負荷を乗せたまま戻す</li>
-      </ul>
-      <div class="ng">NG：首の付け根（僧帽筋）に力が入る / 反動で振る</div>
-    </article>
-
-    <article class="card" data-part="shoulder">
-      <span class="badge">肩</span>
-      <h2>ショルダープレス</h2>
-      <ul>
-        <li>肘は体の真横より少し前に構える</li>
-        <li>腹圧をかけて腰が反らないように押し上げる</li>
-        <li>耳の横あたりまで深く下ろしてストレッチさせる</li>
-      </ul>
-      <div class="ng">NG：腰を反らせる / 肘を後ろに開きすぎる</div>
-    </article>
-
-    <!-- 脚 -->
-    <article class="card" data-part="leg">
-      <span class="badge">脚</span>
-      <h2>スクワット</h2>
-      <ul>
-        <li>股関節と膝を同時に曲げ、膝とつま先の向きを揃える</li>
-        <li>しゃがむ前に息を吸って腹圧を固める</li>
-        <li>足裏全体で床を真下に押して立ち上がる</li>
-      </ul>
-      <div class="ng">NG：膝が内側に入る / かかとが浮く</div>
-    </article>
-
-    <article class="card" data-part="leg">
-      <span class="badge">脚</span>
-      <h2>ブルガリアンスクワット</h2>
-      <ul>
-        <li>前脚の股関節に体重を乗せ、お尻を斜め後ろに引く</li>
-        <li>上体は軽く前傾させ、お尻と裏ももに効かせる</li>
-        <li>前脚のかかと〜足裏全体で床を押して立つ</li>
-      </ul>
-      <div class="ng">NG：後ろ脚で蹴ってしまう / 膝が前に出すぎる</div>
-    </article>
-
-    <!-- 腕 -->
-    <article class="card" data-part="arm">
-      <span class="badge">腕</span>
-      <h2>ダンベルカール</h2>
-      <ul>
-        <li>肘を体の横で固定し、前後にぶらさない</li>
-        <li>巻き上げながら小指側を軽く内側にひねる</li>
-        <li>下ろすときにゆっくり耐え、肘を伸ばし切らない</li>
-      </ul>
-      <div class="ng">NG：上体を反らして反動で持ち上げる</div>
-    </article>
-
-    <article class="card" data-part="arm">
-      <span class="badge">腕</span>
-      <h2>ケーブルプレスダウン</h2>
-      <ul>
-        <li>肘を脇腹に固定したまま真下へ押し切る</li>
-        <li>戻すときは前腕が床と平行より少し上までで止める</li>
-        <li>手首を返さず真っ直ぐ保つ</li>
-      </ul>
-      <div class="ng">NG：体重を乗せて上から押し潰す / 肘が体から離れる</div>
-    </article>
-  </main>
+  <main class="grid" id="exercise-list"></main>
 
   <script>
-    const buttons = document.querySelectorAll('.tab-btn');
-    const cards = document.querySelectorAll('.card');
+    const STORAGE_KEY = 'workout_logs_v1';
 
-    buttons.forEach(btn => {
+    // 種目データ（新しい種目を増やしたいときはここに追加）
+    const EXERCISES = [
+      {
+        id: 'bench-press',
+        part: 'chest',
+        partLabel: '胸',
+        name: 'ベンチプレス',
+        points: [
+          '肩甲骨を寄せて下げ（下制）、胸をしっかり張る',
+          'バーはみぞおち付近にコントロールして下ろす',
+          '両足で床を踏ん張り、全身を安定させて押し上げる'
+        ],
+        ng: '肩がすくむ / バーを首側に下ろす'
+      },
+      {
+        id: 'incline-db-press',
+        part: 'chest',
+        partLabel: '胸',
+        name: 'インクラインダンベルプレス',
+        points: [
+          'ベンチの角度は30度前後に設定する',
+          '肘は開きすぎず、少し内側（ハの字）を保つ',
+          '鎖骨の少し上に向かって押し上げ、下ろすときに胸を伸ばす'
+        ],
+        ng: '角度を上げすぎて肩ばかりに効く'
+      },
+      {
+        id: 'lat-pulldown',
+        part: 'back',
+        partLabel: '背中',
+        name: 'ラットプルダウン',
+        points: [
+          '腕で引かず「肘を脇腹に落とす」意識で引く',
+          '胸を張って鎖骨あたりへ引き、戻すときはゆっくり伸ばす',
+          '小指・薬指側で握ると背中に効かせやすい'
+        ],
+        ng: '反動で上体を倒しすぎる / 肩が上がったまま引く'
+      },
+      {
+        id: 'seated-row',
+        part: 'back',
+        partLabel: '背中',
+        name: 'シーテッドロウ',
+        points: [
+          '骨盤を立てて背筋を伸ばす',
+          'みぞおち〜へそに向かって肘を後ろへ引く',
+          '引き切った位置で肩甲骨を寄せて1秒止める'
+        ],
+        ng: '背中が丸まる / 腕の力だけで引く'
+      },
+      {
+        id: 'side-raise',
+        part: 'shoulder',
+        partLabel: '肩',
+        name: 'サイドレイズ',
+        points: [
+          '肩をすくめず、遠くに放り投げるイメージで横に上げる',
+          '真横よりわずかに斜め前（肩甲骨面）に上げる',
+          '下ろすときに脱力せず、負荷を乗せたまま戻す'
+        ],
+        ng: '首の付け根（僧帽筋）に力が入る / 反動で振る'
+      },
+      {
+        id: 'shoulder-press',
+        part: 'shoulder',
+        partLabel: '肩',
+        name: 'ショルダープレス',
+        points: [
+          '肘は体の真横より少し前に構える',
+          '腹圧をかけて腰が反らないように押し上げる',
+          '耳の横あたりまで深く下ろしてストレッチさせる'
+        ],
+        ng: '腰を反らせる / 肘を後ろに開きすぎる'
+      },
+      {
+        id: 'squat',
+        part: 'leg',
+        partLabel: '脚',
+        name: 'スクワット',
+        points: [
+          '股関節と膝を同時に曲げ、膝とつま先の向きを揃える',
+          'しゃがむ前に息を吸って腹圧を固める',
+          '足裏全体で床を真下に押して立ち上がる'
+        ],
+        ng: '膝が内側に入る / かかとが浮く'
+      },
+      {
+        id: 'bulgarian-squat',
+        part: 'leg',
+        partLabel: '脚',
+        name: 'ブルガリアンスクワット',
+        points: [
+          '前脚の股関節に体重を乗せ、お尻を斜め後ろに引く',
+          '上体は軽く前傾させ、お尻と裏ももに効かせる',
+          '前脚のかかと〜足裏全体で床を押して立つ'
+        ],
+        ng: '後ろ脚で蹴ってしまう / 膝が前に出すぎる'
+      },
+      {
+        id: 'db-curl',
+        part: 'arm',
+        partLabel: '腕',
+        name: 'ダンベルカール',
+        points: [
+          '肘を体の横で固定し、前後にぶらさない',
+          '巻き上げながら小指側を軽く内側にひねる',
+          '下ろすときにゆっくり耐え、肘を伸ばし切らない'
+        ],
+        ng: '上体を反らして反動で持ち上げる'
+      },
+      {
+        id: 'cable-pressdown',
+        part: 'arm',
+        partLabel: '腕',
+        name: 'ケーブルプレスダウン',
+        points: [
+          '肘を脇腹に固定したまま真下へ押し切る',
+          '戻すときは前腕が床と平行より少し上までで止める',
+          '手首を返さず真っ直ぐ保つ'
+        ],
+        ng: '体重をかけて上から押し潰す / 肘が体から離れる'
+      }
+    ];
+
+    function loadLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLogs(logs) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}/${m}/${d}`;
+    }
+
+    function formatSummary(rec) {
+      const w = rec.weight ? `${rec.weight}kg` : '自重';
+      const r = rec.reps ? `${rec.reps}回` : '-';
+      const s = rec.sets ? `${rec.sets}セット` : '1セット';
+      return `${w} × ${r} × ${s}`;
+    }
+
+    let allLogs = loadLogs();
+    const listEl = document.getElementById('exercise-list');
+
+    function updateCardLogs(card, exId) {
+      const logs = allLogs[exId] || [];
+      const latestEl = card.querySelector('.latest-record');
+      const summaryEl = card.querySelector('.history-summary');
+      const historyListEl = card.querySelector('.history-list');
+
+      if (logs.length > 0) {
+        const latest = logs[0];
+        latestEl.textContent = `前回: ${formatSummary(latest)}`;
+        latestEl.classList.remove('empty');
+      } else {
+        latestEl.textContent = '記録なし';
+        latestEl.classList.add('empty');
+      }
+
+      summaryEl.textContent = `履歴を見る（${logs.length}件）`;
+
+      if (logs.length === 0) {
+        historyListEl.innerHTML = '<li class="history-meta">まだ記録がありません</li>';
+        return;
+      }
+
+      historyListEl.innerHTML = logs.map(rec => `
+        <li class="history-item">
+          <div>
+            <div><strong>${escapeHtml(formatSummary(rec))}</strong></div>
+            <div class="history-meta">${escapeHtml(rec.date)}</div>
+            ${rec.memo ? `<div class="history-memo">${escapeHtml(rec.memo)}</div>` : ''}
+          </div>
+          <button class="delete-btn" data-id="${rec.id}">削除</button>
+        </li>
+      `).join('');
+
+      historyListEl.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = Number(btn.dataset.id);
+          allLogs[exId] = (allLogs[exId] || []).filter(item => item.id !== targetId);
+          saveLogs(allLogs);
+          updateCardLogs(card, exId);
+        });
+      });
+    }
+
+    EXERCISES.forEach(ex => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.dataset.part = ex.part;
+
+      const pointsHtml = ex.points.map(p => `<li>${escapeHtml(p)}</li>`).join('');
+      const last = (allLogs[ex.id] || [])[0];
+
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="badge">${escapeHtml(ex.partLabel)}</span>
+          <span class="latest-record empty">記録なし</span>
+        </div>
+        <h2>${escapeHtml(ex.name)}</h2>
+        <ul class="points">${pointsHtml}</ul>
+        <div class="ng">NG：${escapeHtml(ex.ng)}</div>
+
+        <div class="log-section">
+          <div class="input-row">
+            <div class="field">
+              <label>重量 (kg)</label>
+              <input type="number" step="0.5" min="0" inputmode="decimal" class="input-weight" placeholder="例: 60" value="${last ? escapeHtml(last.weight) : ''}">
+            </div>
+            <div class="field">
+              <label>回数 (回)</label>
+              <input type="number" min="1" inputmode="numeric" class="input-reps" placeholder="例: 10" value="${last ? escapeHtml(last.reps) : ''}">
+            </div>
+            <div class="field">
+              <label>セット数</label>
+              <input type="number" min="1" inputmode="numeric" class="input-sets" placeholder="例: 3" value="${last ? escapeHtml(last.sets) : '3'}">
+            </div>
+          </div>
+          <div class="memo-row">
+            <input type="text" class="memo-input" placeholder="メモ（次回+2.5kg、フォーム◎など）">
+            <button class="save-btn">記録</button>
+          </div>
+          <details class="history-box">
+            <summary class="history-summary">履歴を見る（0件）</summary>
+            <ul class="history-list"></ul>
+          </details>
+        </div>
+      `;
+
+      const saveBtn = card.querySelector('.save-btn');
+      saveBtn.addEventListener('click', () => {
+        const weight = card.querySelector('.input-weight').value.trim();
+        const reps = card.querySelector('.input-reps').value.trim();
+        const sets = card.querySelector('.input-sets').value.trim() || '1';
+        const memoInput = card.querySelector('.input-memo');
+        const memo = memoInput.value.trim();
+
+        if (!reps) {
+          alert('回数を入力してください');
+          return;
+        }
+
+        const record = {
+          id: Date.now(),
+          date: formatDate(new Date()),
+          weight,
+          reps,
+          sets,
+          memo
+        };
+
+        if (!allLogs[ex.id]) allLogs[ex.id] = [];
+        allLogs[ex.id].unshift(record);
+        saveLogs(allLogs);
+
+        memoInput.value = '';
+        updateCardLogs(card, ex.id);
+
+        saveBtn.textContent = '保存済';
+        saveBtn.classList.add('saved');
+        setTimeout(() => {
+          saveBtn.textContent = '記録';
+          saveBtn.classList.remove('saved');
+        }, 1200);
+      });
+
+      updateCardLogs(card, ex.id);
+      listEl.appendChild(card);
+    });
+
+    // 部位タブ切り替え
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        buttons.forEach(b => b.classList.remove('active'));
+        tabBtns.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const part = btn.dataset.part;
-
-        cards.forEach(card => {
-          if (part === 'all' || card.dataset.part === part) {
-            card.classList.remove('hidden');
-          } else {
-            card.classList.add('hidden');
-          }
+        document.querySelectorAll('.card').forEach(card => {
+          card.classList.toggle('hidden', part !== 'all' && card.dataset.part !== part);
         });
       });
     });
