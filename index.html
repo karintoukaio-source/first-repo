@@ -293,41 +293,40 @@
       font-size: 16px;
       font-family: inherit;
     }
-    input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--purple);
-      flex-shrink: 0;
-      cursor: pointer;
-    }
     .memo-input { margin-bottom: 10px; }
 
-    /* 非公開（個人用）トグル欄 */
-    .private-toggle {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
+    /* 共有 / プライベート 2択ボタン */
+    .visibility-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .vis-btn {
       background: var(--sub-bg);
+      color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .private-toggle.active {
-      background: rgba(167, 139, 250, 0.12);
-      border-color: rgba(167, 139, 250, 0.65);
-    }
-    .private-toggle-title {
-      font-size: 0.88rem;
+      padding: 10px 8px;
+      font-size: 0.84rem;
       font-weight: bold;
-      color: var(--text);
+      cursor: pointer;
+      text-align: center;
     }
-    .private-toggle-desc {
+    .vis-btn.active-shared {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+    .vis-btn.active-private {
+      background: rgba(167, 139, 250, 0.22);
+      border-color: var(--purple);
+      color: #ddd6fe;
+    }
+    .vis-hint {
       font-size: 0.75rem;
       color: var(--muted);
-      margin-top: 2px;
+      margin-bottom: 12px;
     }
 
     .primary-btn {
@@ -428,8 +427,8 @@
       color: var(--danger);
       border: 1px solid rgba(248, 113, 113, 0.4);
       border-radius: 8px;
-      padding: 11px;
-      font-size: 0.9rem;
+      padding: 10px;
+      font-size: 0.88rem;
       cursor: pointer;
     }
     .empty-msg { font-size: 0.86rem; color: var(--muted); }
@@ -656,21 +655,57 @@
     }
 
     /* グループ管理画面 */
+    .group-item-card {
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .group-item-card:last-child { margin-bottom: 0; }
+    .group-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .group-item-name {
+      font-size: 1.05rem;
+      font-weight: bold;
+    }
     .invite-box {
       background: var(--input-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 12px;
+      padding: 10px 12px;
       margin-bottom: 10px;
       word-break: break-all;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
+    }
+    .code-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
     }
     .code-big {
-      font-size: 1.35rem;
+      font-size: 1.25rem;
       font-weight: bold;
       letter-spacing: 2px;
       color: #6ee7b7;
-      margin-bottom: 4px;
+    }
+    .pw-tag {
+      font-size: 0.82rem;
+      color: #fde68a;
+    }
+    .group-card-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
     }
     .form-group { margin-bottom: 12px; }
     .form-group textarea { min-height: 80px; resize: vertical; }
@@ -713,7 +748,7 @@
         <span id="header-user-name">ユーザー未設定</span>
         <span id="header-group-badge" class="status-pill local">個人モード</span>
       </div>
-      <button class="top-action-btn" id="quick-group-btn">グループ / 招待</button>
+      <button class="top-action-btn" id="quick-group-btn">グループ管理</button>
     </div>
 
     <div id="firebase-warn" class="warn-banner hidden">
@@ -776,14 +811,12 @@
         </div>
         <input type="text" id="input-memo" class="memo-input" placeholder="メモ（任意：余裕あり、フォーム意識など）">
 
-        <!-- 個人非公開切り替え -->
-        <label class="private-toggle" id="private-toggle-label">
-          <input type="checkbox" id="input-private">
-          <div>
-            <div class="private-toggle-title">🔒 自分だけに見えるように記録（グループに非公開）</div>
-            <div class="private-toggle-desc">チェックを入れるとこの端末のみに保存され、グループメンバーには表示されません。</div>
-          </div>
-        </label>
+        <!-- 2択：すべてのグループに共有 or プライベート -->
+        <div class="visibility-switch">
+          <button type="button" class="vis-btn active-shared" id="vis-shared-btn">👥 全グループに共有</button>
+          <button type="button" class="vis-btn" id="vis-private-btn">🔒 プライベート（自分のみ）</button>
+        </div>
+        <div class="vis-hint" id="vis-hint">所属しているすべてのグループに共有されます</div>
 
         <button class="primary-btn" id="add-set-btn">＋ このセットを記録</button>
       </section>
@@ -791,10 +824,7 @@
       <section class="section-box">
         <div class="section-title">
           <span>今日の記録</span>
-          <div class="filter-pills" id="detail-scope-pills">
-            <button class="pill-btn active" data-scope="me">自分</button>
-            <button class="pill-btn" data-scope="all">グループ全員</button>
-          </div>
+          <div class="filter-pills" id="detail-scope-pills"></div>
         </div>
         <ul class="set-list" id="today-list"></ul>
       </section>
@@ -805,13 +835,21 @@
       </section>
 
       <div id="custom-delete-area" class="hidden">
-        <button class="delete-exercise-btn" id="delete-exercise-btn">この追加種目をグループから削除する</button>
+        <button class="delete-exercise-btn" id="delete-exercise-btn">この追加種目を削除する</button>
       </div>
     </div>
 
     <!-- ③ カレンダー画面 -->
     <div id="calendar-view" class="hidden">
+      <!-- 表示するグループを選択 -->
       <section class="section-box">
+        <div class="section-title">
+          <span>表示するグループ</span>
+        </div>
+        <select id="cal-group-select"></select>
+      </section>
+
+      <section class="section-box" id="cal-member-section">
         <div class="section-title">
           <span>表示するメンバー</span>
         </div>
@@ -862,7 +900,7 @@
         <div class="cal-grid" id="cal-grid"></div>
         <div style="margin-top: 10px; font-size: 0.75rem; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap;">
           <span>● <span style="color: var(--success);">緑</span>：自分（共有）</span>
-          <span>● <span style="color: var(--purple);">紫</span>：自分（非公開）</span>
+          <span>● <span style="color: var(--purple);">紫</span>：自分（プライベート）</span>
           <span>● <span style="color: var(--warning);">黄</span>：他メンバー</span>
         </div>
       </section>
@@ -893,33 +931,23 @@
         <button class="primary-btn" id="save-username-btn">ユーザー名を保存</button>
       </section>
 
-      <section class="section-box" id="current-group-card">
-        <div class="section-title">現在のグループ・招待</div>
-        <div id="group-active-info" class="hidden">
-          <div class="invite-box">
-            <div style="font-size: 0.76rem; color: var(--muted);">グループ名：<span id="display-group-name"></span></div>
-            <div style="font-size: 0.76rem; color: var(--muted); margin-top: 4px;">招待コード</div>
-            <div class="code-big" id="display-group-code"></div>
-            <div style="font-size: 0.76rem; color: var(--muted); margin-top: 6px;">招待リンク</div>
-            <div id="display-invite-url" style="color: #93c5fd;"></div>
-          </div>
-          <button class="primary-btn" id="copy-invite-btn" style="margin-bottom: 10px;">招待リンクをコピー（LINE等で共有）</button>
-          <div style="margin-top: 12px;">
-            <div style="font-size: 0.8rem; color: var(--muted); margin-bottom: 6px;">参加メンバー</div>
-            <div class="member-stats" id="group-members-list"></div>
-          </div>
-          <button class="delete-exercise-btn" id="leave-group-btn" style="margin-top: 14px;">グループから抜けて個人モードに戻る</button>
+      <section class="section-box">
+        <div class="section-title">
+          <span>所属しているグループ一覧</span>
+          <span id="joined-group-count" style="font-size: 0.8rem; color: #6ee7b7;">0件</span>
         </div>
-        <div id="group-none-info">
-          <p class="empty-msg">現在グループに参加していません。下から新しくグループを作るか、招待コードで参加してください。</p>
-        </div>
+        <div id="joined-groups-list"></div>
       </section>
 
       <section class="section-box">
         <div class="section-title">新しくグループを作る</div>
         <div class="form-group">
-          <label for="create-group-name">グループ名（例：筋トレ部、いつものジム仲間）</label>
+          <label for="create-group-name">グループ名（例：筋トレ部、大学の友達）</label>
           <input type="text" id="create-group-name" placeholder="例：筋トレ部">
+        </div>
+        <div class="form-group">
+          <label for="create-group-password">グループパスワード（参加時の合言葉・グループごとに別でOK／空欄ならパスワードなし）</label>
+          <input type="text" id="create-group-password" placeholder="例：muscle123">
         </div>
         <button class="primary-btn" id="create-group-btn">グループを作成して参加</button>
       </section>
@@ -929,6 +957,10 @@
         <div class="form-group">
           <label for="join-group-code">招待コード（英数字）</label>
           <input type="text" id="join-group-code" placeholder="例：AB12CD">
+        </div>
+        <div class="form-group">
+          <label for="join-group-password">グループパスワード（設定されている場合）</label>
+          <input type="text" id="join-group-password" placeholder="パスワードを入力">
         </div>
         <button class="secondary-btn" id="join-group-btn">このグループに参加する</button>
       </section>
@@ -955,7 +987,7 @@
   <div id="add-modal" class="modal-overlay hidden">
     <div class="modal-box">
       <h3 class="modal-title">新しい種目を追加</h3>
-      <p class="modal-desc">グループ参加中に追加すると、メンバー全員の一覧に即座に反映されます。</p>
+      <p class="modal-desc">所属しているすべてのグループの一覧に反映されます。</p>
 
       <div class="form-group">
         <label for="new-ex-part">部位・カテゴリを選択（必須）</label>
@@ -990,7 +1022,7 @@
     </div>
   </div>
 
-  <!-- 初回・招待参加時のユーザー名設定モーダル -->
+  <!-- 初回・招待参加時のモーダル -->
   <div id="welcome-modal" class="modal-overlay hidden">
     <div class="modal-box">
       <h3 class="modal-title" id="welcome-title">ようこそ！ユーザー名を設定</h3>
@@ -999,7 +1031,14 @@
         <label for="welcome-username">ユーザー名（必須）</label>
         <input type="text" id="welcome-username" placeholder="例：かいと、たろう">
       </div>
-      <button class="primary-btn" id="welcome-submit-btn">決定してはじめる</button>
+      <div class="form-group hidden" id="welcome-password-wrap">
+        <label for="welcome-password">グループパスワード（必須）</label>
+        <input type="text" id="welcome-password" placeholder="招待者から聞いたパスワードを入力">
+      </div>
+      <div class="btn-row" id="welcome-btn-row">
+        <button class="secondary-btn hidden" id="welcome-cancel-btn">あとにする</button>
+        <button class="primary-btn" id="welcome-submit-btn">決定してはじめる</button>
+      </div>
     </div>
   </div>
 
@@ -1033,7 +1072,8 @@
 
     const STORAGE_KEYS = {
       userName: 'gym_user_name_v3',
-      groupId: 'gym_group_id_v3',
+      legacyGroupId: 'gym_group_id_v3',
+      joinedGroupIds: 'gym_joined_groups_v4',
       localLogs: 'gym_local_logs_v3',
       privateLogs: 'gym_private_logs_v3',
       localCustomEx: 'gym_local_custom_ex_v3'
@@ -1097,41 +1137,79 @@
       { id: 'other-training', part: 'other', name: 'その他・フリー記録', points: ['分類しづらい種目や前腕・ふくらはぎ・体幹などの記録に使えます', 'よくやる種目は一覧の「＋ 種目を追加」から専用枠を作ると便利です'], ng: '無理な重量やフォーム崩れによるケガに注意' }
     ];
 
-    // アプリの状態
+    // ===== アプリの状態 =====
     let userName = localStorage.getItem(STORAGE_KEYS.userName) || '';
-    let groupId = localStorage.getItem(STORAGE_KEYS.groupId) || '';
-    let groupName = '';
-    let groupMembers = [];
-    let customExercises = [];
-    let sharedLogs = [];   // グループ同期（または個人モードの通常記録）
-    let privateLogs = [];  // 常にこの端末のみに保存（グループメンバーには非公開）
+    let joinedGroupIds = loadJoinedGroupIds(); // ['AB12CD', 'XY98ZW', ...]
+    let groupStates = {};  // { [groupId]: { id, name, password, members: [], customExercises: [], logs: [] } }
+    let groupUnsubs = {};  // { [groupId]: [unsubFn, ...] }
+
+    let localLogs = [];      // グループ未所属時の通常記録
+    let privateLogs = [];    // 常にこの端末のみに保存（どのグループにも非公開）
+    let localCustomEx = [];  // グループ未所属時の追加種目
 
     let activeTab = 'exercises';
     let currentPart = 'all';
     let currentExerciseId = null;
-    let detailScope = 'me';
+    let detailScope = 'me'; // 'me' | 'all_groups' | 具体的なgroupId
+    let recordVisibility = 'shared'; // 'shared' | 'private'
 
     // カレンダー状態
     const now = new Date();
     let calYear = now.getFullYear();
     let calMonth = now.getMonth();
     let calSelectedDate = getTodayStr();
+    let calSelectedGroupId = '__all__'; // '__personal__' | '__all__' | 具体的なgroupId
     let calFilterUser = 'all';
-    let calFilterExerciseId = '';   // 適用中の種目ID（'' は全種目）
-    let calSelectDraftValue = '';   // プルダウンで選択中の値（リアルタイム更新対策）
+    let calFilterExerciseId = '';
+    let calSelectDraftValue = '';
 
-    let unsubscribers = [];
-    let pendingInviteGroupId = null;
+    // 招待モーダル用
+    let pendingInvite = null; // { groupId, groupName, requiredPassword }
 
-    // ユーティリティ
+    // ===== 初期読み込み・ユーティリティ =====
+    function loadJoinedGroupIds() {
+      let ids = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.joinedGroupIds));
+        if (Array.isArray(saved)) ids = saved.filter(Boolean);
+      } catch {}
+      // 旧バージョン（単一グループ）からの自動引き継ぎ
+      const legacy = localStorage.getItem(STORAGE_KEYS.legacyGroupId);
+      if (legacy && !ids.includes(legacy)) {
+        ids.push(legacy);
+        localStorage.setItem(STORAGE_KEYS.joinedGroupIds, JSON.stringify(ids));
+      }
+      return ids;
+    }
+
+    function saveJoinedGroupIds() {
+      localStorage.setItem(STORAGE_KEYS.joinedGroupIds, JSON.stringify(joinedGroupIds));
+      if (joinedGroupIds.length > 0) {
+        localStorage.setItem(STORAGE_KEYS.legacyGroupId, joinedGroupIds[0]);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.legacyGroupId);
+      }
+    }
+
+    function loadLocalStorageData() {
+      try { localLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.localLogs)) || []; } catch { localLogs = []; }
+      try {
+        const loaded = JSON.parse(localStorage.getItem(STORAGE_KEYS.privateLogs)) || [];
+        privateLogs = loaded.map(l => ({ ...l, isPrivate: true }));
+      } catch { privateLogs = []; }
+      try { localCustomEx = JSON.parse(localStorage.getItem(STORAGE_KEYS.localCustomEx)) || []; } catch { localCustomEx = []; }
+    }
+
+    function saveLocalLogs() { localStorage.setItem(STORAGE_KEYS.localLogs, JSON.stringify(localLogs)); }
+    function savePrivateLogs() { localStorage.setItem(STORAGE_KEYS.privateLogs, JSON.stringify(privateLogs)); }
+    function saveLocalCustomEx() { localStorage.setItem(STORAGE_KEYS.localCustomEx, JSON.stringify(localCustomEx)); }
+
     function getTodayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function formatDisplayDate(iso) {
-      return iso.replaceAll('-', '/');
-    }
+    function formatDisplayDate(iso) { return iso.replaceAll('-', '/'); }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1142,13 +1220,8 @@
         .replace(/'/g, '&#39;');
     }
 
-    function isTreadmillExercise(ex) {
-      return ex && ex.part === 'treadmill';
-    }
-
-    function isTreadmillLog(rec) {
-      return rec && (rec.recordType === 'treadmill' || rec.part === 'treadmill');
-    }
+    function isTreadmillExercise(ex) { return ex && ex.part === 'treadmill'; }
+    function isTreadmillLog(rec) { return rec && (rec.recordType === 'treadmill' || rec.part === 'treadmill'); }
 
     function formatSetValue(rec) {
       if (isTreadmillLog(rec)) {
@@ -1167,136 +1240,174 @@
     function generateGroupCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
-      for (let i = 0; i < 6; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
-      }
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
       return code;
     }
 
-    function getAllExercises() {
-      return [...DEFAULT_EXERCISES, ...customExercises];
-    }
-
     function getInviteUrl(code) {
-      const base = location.origin + location.pathname;
-      return `${base}?group=${encodeURIComponent(code)}`;
+      return `${location.origin + location.pathname}?group=${encodeURIComponent(code)}`;
     }
 
-    // 共有ログ + 自分専用非公開ログを統合して時系列順で返す
-    function getCombinedLogs() {
-      return [...sharedLogs, ...privateLogs].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-    }
-
-    // 自分の記録かどうかの判定（非公開ログは常に本人扱い）
     function isMyLog(rec) {
       return Boolean(rec.isPrivate) || rec.userName === userName;
     }
 
-    // ローカル保存の読み書き
-    function loadPrivateLogs() {
-      try {
-        const loaded = JSON.parse(localStorage.getItem(STORAGE_KEYS.privateLogs)) || [];
-        privateLogs = loaded.map(l => ({ ...l, isPrivate: true }));
-      } catch {
-        privateLogs = [];
-      }
-    }
-
-    function savePrivateLogs() {
-      localStorage.setItem(STORAGE_KEYS.privateLogs, JSON.stringify(privateLogs));
-    }
-
-    function loadLocalData() {
-      try {
-        sharedLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.localLogs)) || [];
-      } catch { sharedLogs = []; }
-      try {
-        customExercises = JSON.parse(localStorage.getItem(STORAGE_KEYS.localCustomEx)) || [];
-      } catch { customExercises = []; }
-      loadPrivateLogs();
-      groupMembers = userName ? [userName] : [];
-      groupName = '';
-    }
-
-    function saveLocalData() {
-      localStorage.setItem(STORAGE_KEYS.localLogs, JSON.stringify(sharedLogs));
-      localStorage.setItem(STORAGE_KEYS.localCustomEx, JSON.stringify(customExercises));
-    }
-
-    // Firestore リアルタイム購読の開始・停止
-    function clearSubscriptions() {
-      unsubscribers.forEach(fn => fn());
-      unsubscribers = [];
-    }
-
-    async function connectToGroup(targetGroupId) {
-      clearSubscriptions();
-      loadPrivateLogs();
-
-      if (!isFirebaseConfigured || !targetGroupId) {
-        loadLocalData();
-        renderAll();
-        return;
-      }
-
-      const groupRef = doc(db, 'groups', targetGroupId);
-      const groupSnap = await getDoc(groupRef);
-      if (!groupSnap.exists()) {
-        alert('指定されたグループが見つかりませんでした。個人モードに戻ります。');
-        groupId = '';
-        localStorage.removeItem(STORAGE_KEYS.groupId);
-        loadLocalData();
-        renderAll();
-        return;
-      }
-
-      groupName = groupSnap.data().name || '筋トレグループ';
-
-      if (userName) {
-        await setDoc(doc(db, 'groups', targetGroupId, 'members', encodeURIComponent(userName)), {
-          name: userName,
-          updatedAt: Date.now()
-        }, { merge: true });
-      }
-
-      unsubscribers.push(onSnapshot(groupRef, snap => {
-        if (snap.exists()) {
-          groupName = snap.data().name || '筋トレグループ';
-          renderTopBar();
-          renderGroupView();
+    // 所属全グループ＋ローカルの追加種目を重複排除して取得
+    function getAllExercises() {
+      const customMap = new Map();
+      localCustomEx.forEach(ex => customMap.set(ex.id, { ...ex, isCustom: true }));
+      joinedGroupIds.forEach(gId => {
+        const st = groupStates[gId];
+        if (st && st.customExercises) {
+          st.customExercises.forEach(ex => customMap.set(ex.id, { ...ex, isCustom: true }));
         }
-      }));
+      });
+      const customs = Array.from(customMap.values()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      return [...DEFAULT_EXERCISES, ...customs];
+    }
 
-      unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'members'), snap => {
-        groupMembers = snap.docs.map(d => d.data().name).filter(Boolean).sort();
-        renderGroupView();
-        if (activeTab === 'calendar') renderCalendarView();
-      }));
+    // 複数グループ間の同一記録IDを重複排除して統合取得
+    function getDeduplicatedLogs(scopeGroupId = '__all__') {
+      const map = new Map();
 
-      unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'customExercises'), snap => {
-        customExercises = snap.docs
-          .map(d => ({ ...d.data(), id: d.id, isCustom: true }))
-          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        renderList();
-        if (currentExerciseId) openDetail(currentExerciseId, true);
-        if (activeTab === 'calendar') renderCalendarView();
-      }));
+      if (scopeGroupId === '__personal__') {
+        localLogs.forEach(l => map.set(l.id, { ...l, isPrivate: false }));
+        joinedGroupIds.forEach(gId => {
+          const st = groupStates[gId];
+          if (st) {
+            st.logs.forEach(l => {
+              if (l.userName === userName) map.set(l.id, { ...l, isPrivate: false });
+            });
+          }
+        });
+        privateLogs.forEach(l => map.set(l.id, { ...l, isPrivate: true }));
+      } else if (scopeGroupId === '__all__') {
+        if (joinedGroupIds.length === 0 || !isFirebaseConfigured) {
+          localLogs.forEach(l => map.set(l.id, { ...l, isPrivate: false }));
+        } else {
+          joinedGroupIds.forEach(gId => {
+            const st = groupStates[gId];
+            if (st) st.logs.forEach(l => map.set(l.id, { ...l, isPrivate: false }));
+          });
+        }
+        privateLogs.forEach(l => map.set(l.id, { ...l, isPrivate: true }));
+      } else {
+        // 特定の1グループ
+        const st = groupStates[scopeGroupId];
+        if (st) st.logs.forEach(l => map.set(l.id, { ...l, isPrivate: false }));
+        // 自分のプライベート記録も本人のカレンダー上では確認できるよう統合（他人の画面には存在しない）
+        privateLogs.forEach(l => map.set(l.id, { ...l, isPrivate: true }));
+      }
 
-      unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'logs'), snap => {
-        sharedLogs = snap.docs
-          .map(d => ({ ...d.data(), id: d.id, isPrivate: false }))
-          .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-        renderList();
-        if (currentExerciseId) renderDetailLogs(currentExerciseId);
-        if (activeTab === 'calendar') renderCalendarView();
-      }));
+      return Array.from(map.values()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    }
 
+    // ===== Firestore 複数グループ同時購読 =====
+    function unsubscribeGroup(gId) {
+      if (groupUnsubs[gId]) {
+        groupUnsubs[gId].forEach(fn => fn());
+        delete groupUnsubs[gId];
+      }
+      delete groupStates[gId];
+    }
+
+    async function subscribeGroup(gId) {
+      if (!isFirebaseConfigured || !gId) return false;
+      unsubscribeGroup(gId);
+
+      try {
+        const groupRef = doc(db, 'groups', gId);
+        const snap = await getDoc(groupRef);
+        if (!snap.exists()) return false;
+
+        const data = snap.data();
+        groupStates[gId] = {
+          id: gId,
+          name: data.name || '筋トレグループ',
+          password: data.password || '',
+          members: [],
+          customExercises: [],
+          logs: []
+        };
+
+        if (userName) {
+          await setDoc(doc(db, 'groups', gId, 'members', encodeURIComponent(userName)), {
+            name: userName,
+            updatedAt: Date.now()
+          }, { merge: true });
+        }
+
+        const unsubs = [];
+
+        unsubs.push(onSnapshot(groupRef, s => {
+          if (s.exists() && groupStates[gId]) {
+            const d = s.data();
+            groupStates[gId].name = d.name || '筋トレグループ';
+            groupStates[gId].password = d.password || '';
+            renderTopBar();
+            if (activeTab === 'group') renderGroupView();
+            if (activeTab === 'calendar') renderCalendarView();
+          }
+        }));
+
+        unsubs.push(onSnapshot(collection(db, 'groups', gId, 'members'), s => {
+          if (groupStates[gId]) {
+            groupStates[gId].members = s.docs.map(d => d.data().name).filter(Boolean).sort();
+            if (activeTab === 'group') renderGroupView();
+            if (activeTab === 'calendar') renderCalendarView();
+          }
+        }));
+
+        unsubs.push(onSnapshot(collection(db, 'groups', gId, 'customExercises'), s => {
+          if (groupStates[gId]) {
+            groupStates[gId].customExercises = s.docs
+              .map(d => ({ ...d.data(), id: d.id, isCustom: true }))
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            renderList();
+            if (currentExerciseId) openDetail(currentExerciseId, true);
+            if (activeTab === 'calendar') renderCalendarView();
+          }
+        }));
+
+        unsubs.push(onSnapshot(collection(db, 'groups', gId, 'logs'), s => {
+          if (groupStates[gId]) {
+            groupStates[gId].logs = s.docs
+              .map(d => ({ ...d.data(), id: d.id, isPrivate: false }))
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            renderList();
+            if (currentExerciseId) renderDetailLogs(currentExerciseId);
+            if (activeTab === 'calendar') renderCalendarView();
+          }
+        }));
+
+        groupUnsubs[gId] = unsubs;
+        return true;
+      } catch (err) {
+        console.error('グループ接続エラー:', gId, err);
+        return false;
+      }
+    }
+
+    async function syncAllJoinedGroups() {
+      if (!isFirebaseConfigured) {
+        renderAll();
+        return;
+      }
+      const validIds = [];
+      for (const gId of joinedGroupIds) {
+        const ok = await subscribeGroup(gId);
+        if (ok) validIds.push(gId);
+      }
+      if (validIds.length !== joinedGroupIds.length) {
+        joinedGroupIds = validIds;
+        saveJoinedGroupIds();
+      }
       renderAll();
     }
 
-    // データの追加・削除
+    // ===== データの保存・削除 =====
     async function saveNewLog(record) {
-      // 非公開チェックONなら、グループ参加中でも絶対にFirebaseへ送らず端末内のみに保存
+      // プライベート：端末内のみに保存（どのグループにも送らない）
       if (record.isPrivate) {
         privateLogs.push(record);
         savePrivateLogs();
@@ -1304,11 +1415,15 @@
         return;
       }
 
-      if (isFirebaseConfigured && groupId) {
-        await setDoc(doc(db, 'groups', groupId, 'logs', record.id), record);
+      // 全グループ共有：所属しているすべてのグループへ一括保存
+      if (isFirebaseConfigured && joinedGroupIds.length > 0) {
+        const sharedRecord = { ...record, isPrivate: false };
+        await Promise.all(
+          joinedGroupIds.map(gId => setDoc(doc(db, 'groups', gId, 'logs', sharedRecord.id), sharedRecord))
+        );
       } else {
-        sharedLogs.push(record);
-        saveLocalData();
+        localLogs.push({ ...record, isPrivate: false });
+        saveLocalLogs();
         renderAll();
       }
     }
@@ -1321,37 +1436,40 @@
         return;
       }
 
-      if (isFirebaseConfigured && groupId) {
-        await deleteDoc(doc(db, 'groups', groupId, 'logs', logId));
-      } else {
-        sharedLogs = sharedLogs.filter(l => l.id !== logId);
-        saveLocalData();
-        renderAll();
+      if (isFirebaseConfigured && joinedGroupIds.length > 0) {
+        await Promise.all(
+          joinedGroupIds.map(gId => deleteDoc(doc(db, 'groups', gId, 'logs', logId)).catch(() => {}))
+        );
       }
+      localLogs = localLogs.filter(l => l.id !== logId);
+      saveLocalLogs();
+      renderAll();
     }
 
     async function saveNewExercise(ex) {
-      if (isFirebaseConfigured && groupId) {
-        await setDoc(doc(db, 'groups', groupId, 'customExercises', ex.id), ex);
+      if (isFirebaseConfigured && joinedGroupIds.length > 0) {
+        await Promise.all(
+          joinedGroupIds.map(gId => setDoc(doc(db, 'groups', gId, 'customExercises', ex.id), ex))
+        );
       } else {
-        customExercises.push(ex);
-        saveLocalData();
+        localCustomEx.push(ex);
+        saveLocalCustomEx();
         renderAll();
       }
     }
 
     async function removeCustomExercise(exId) {
-      if (isFirebaseConfigured && groupId) {
-        await deleteDoc(doc(db, 'groups', groupId, 'customExercises', exId));
-      } else {
-        customExercises = customExercises.filter(e => e.id !== exId);
-        sharedLogs = sharedLogs.filter(l => l.exerciseId !== exId);
-        saveLocalData();
-        renderAll();
+      if (isFirebaseConfigured && joinedGroupIds.length > 0) {
+        await Promise.all(
+          joinedGroupIds.map(gId => deleteDoc(doc(db, 'groups', gId, 'customExercises', exId)).catch(() => {}))
+        );
       }
+      localCustomEx = localCustomEx.filter(e => e.id !== exId);
+      saveLocalCustomEx();
+      renderAll();
     }
 
-    // 画面切り替え
+    // ===== 画面切り替え・UI描画 =====
     function switchTab(tab) {
       activeTab = tab;
       currentExerciseId = null;
@@ -1372,12 +1490,17 @@
       window.scrollTo(0, 0);
     }
 
-    // 上部バー描画
     function renderTopBar() {
       document.getElementById('header-user-name').textContent = userName ? `👤 ${userName}` : 'ユーザー未設定';
       const badge = document.getElementById('header-group-badge');
-      if (isFirebaseConfigured && groupId) {
-        badge.textContent = `👥 ${groupName || groupId}（同期中）`;
+      const count = joinedGroupIds.length;
+
+      if (isFirebaseConfigured && count === 1) {
+        const g = groupStates[joinedGroupIds[0]];
+        badge.textContent = `👥 ${g ? g.name : joinedGroupIds[0]}（同期中）`;
+        badge.className = 'status-pill synced';
+      } else if (isFirebaseConfigured && count > 1) {
+        badge.textContent = `👥 ${count}グループ参加中（同期中）`;
         badge.className = 'status-pill synced';
       } else {
         badge.textContent = '個人モード（端末内）';
@@ -1386,28 +1509,36 @@
       document.getElementById('firebase-warn').classList.toggle('hidden', isFirebaseConfigured);
     }
 
-    // 非公開チェックボックスの見た目更新
-    function updatePrivateToggleUI() {
-      const cb = document.getElementById('input-private');
-      const label = document.getElementById('private-toggle-label');
+    function updateVisibilityUI() {
+      const sharedBtn = document.getElementById('vis-shared-btn');
+      const privateBtn = document.getElementById('vis-private-btn');
+      const hint = document.getElementById('vis-hint');
       const addBtn = document.getElementById('add-set-btn');
       const ex = getAllExercises().find(e => e.id === currentExerciseId);
       const isTreadmill = isTreadmillExercise(ex);
+      const isPrivate = recordVisibility === 'private';
 
-      label.classList.toggle('active', cb.checked);
-      addBtn.classList.toggle('private-mode', cb.checked);
-      if (cb.checked) {
-        addBtn.textContent = isTreadmill ? '🔒 自分のみで記録を追加' : '🔒 自分のみでこのセットを記録';
+      sharedBtn.classList.toggle('active-shared', !isPrivate);
+      privateBtn.classList.toggle('active-private', isPrivate);
+      addBtn.classList.toggle('private-mode', isPrivate);
+
+      if (isPrivate) {
+        hint.textContent = 'この端末のみに保存され、どのグループにも表示されません';
+        addBtn.textContent = isTreadmill ? '🔒 プライベートで記録を追加' : '🔒 プライベートでこのセットを記録';
       } else {
+        const count = joinedGroupIds.length;
+        hint.textContent = count > 0
+          ? `所属している全${count}グループに共有されます`
+          : '現在は個人モードで保存されます（グループ参加後は全グループに共有）';
         addBtn.textContent = isTreadmill ? '＋ この記録を追加' : '＋ このセットを記録';
       }
     }
 
-    // ① 種目一覧の描画
+    // ① 種目一覧
     function renderList() {
       const today = getTodayStr();
       const allEx = getAllExercises();
-      const allLogs = getCombinedLogs();
+      const allLogs = getDeduplicatedLogs('__all__');
       const filtered = allEx.filter(ex => currentPart === 'all' || ex.part === currentPart);
       document.getElementById('exercise-count').textContent = `表示中：${filtered.length}種目`;
 
@@ -1420,7 +1551,7 @@
       listEl.innerHTML = filtered.map(ex => {
         const myLogs = allLogs.filter(l => l.exerciseId === ex.id && isMyLog(l));
         const todayMyLogs = myLogs.filter(l => l.date === today);
-        const todayGroupCount = sharedLogs.filter(l => l.exerciseId === ex.id && l.date === today && l.userName !== userName).length;
+        const todayOtherCount = allLogs.filter(l => l.exerciseId === ex.id && l.date === today && !isMyLog(l)).length;
         const unit = getUnitLabel(ex);
 
         let summaryText = '自分の記録なし';
@@ -1440,7 +1571,7 @@
                 <span class="badge">${escapeHtml(PART_LABELS[ex.part] || ex.part)}</span>
                 ${ex.isCustom ? '<span class="custom-badge">追加種目</span>' : ''}
                 ${todayMyLogs.length > 0 ? `<span class="today-badge">今日 ${todayMyLogs.length}${unit}</span>` : ''}
-                ${todayGroupCount > 0 ? `<span class="user-chip">仲間が今日実施</span>` : ''}
+                ${todayOtherCount > 0 ? '<span class="user-chip">仲間が今日実施</span>' : ''}
               </div>
               <h2>${escapeHtml(ex.name)}</h2>
               <div class="card-sub">${escapeHtml(summaryText)}</div>
@@ -1455,7 +1586,7 @@
       });
     }
 
-    // ② 種目専用画面を開く
+    // ② 種目専用画面
     function openDetail(exId, keepInput = false) {
       const ex = getAllExercises().find(e => e.id === exId);
       if (!ex) {
@@ -1499,7 +1630,7 @@
         inputSecondary.placeholder = '例: 10';
         inputMemo.placeholder = 'メモ（任意：余裕あり、フォーム意識など）';
       }
-      updatePrivateToggleUI();
+      updateVisibilityUI();
 
       const pointsEl = document.getElementById('detail-points');
       const ngEl = document.getElementById('detail-ng');
@@ -1524,7 +1655,7 @@
       document.getElementById('custom-delete-area').classList.toggle('hidden', !ex.isCustom);
 
       if (!keepInput) {
-        const myLogs = getCombinedLogs().filter(l => l.exerciseId === exId && isMyLog(l));
+        const myLogs = getDeduplicatedLogs('__all__').filter(l => l.exerciseId === exId && isMyLog(l));
         const last = myLogs[myLogs.length - 1];
         if (isTreadmill) {
           inputPrimary.value = last && last.speed !== undefined ? last.speed : '';
@@ -1544,17 +1675,45 @@
       const today = getTodayStr();
       const ex = getAllExercises().find(e => e.id === exId);
       const unit = getUnitLabel(ex);
-      const allLogs = getCombinedLogs();
       document.getElementById('today-date-label').textContent = formatDisplayDate(today);
 
-      const targetLogs = allLogs.filter(l => {
-        if (l.exerciseId !== exId) return false;
-        if (detailScope === 'me') return isMyLog(l);
-        return true;
+      // スコープ切り替えピル（自分 / 各グループ / 全グループ）
+      const scopeItems = [{ key: 'me', label: '自分' }];
+      if (joinedGroupIds.length === 1) {
+        const g = groupStates[joinedGroupIds[0]];
+        scopeItems.push({ key: joinedGroupIds[0], label: g ? g.name : 'グループ全員' });
+      } else if (joinedGroupIds.length > 1) {
+        scopeItems.push({ key: 'all_groups', label: '全グループ' });
+        joinedGroupIds.forEach(gId => {
+          const g = groupStates[gId];
+          scopeItems.push({ key: gId, label: g ? g.name : gId });
+        });
+      }
+      if (!scopeItems.some(s => s.key === detailScope)) detailScope = 'me';
+
+      const scopePillsEl = document.getElementById('detail-scope-pills');
+      scopePillsEl.innerHTML = scopeItems.map(s => `
+        <button class="pill-btn ${detailScope === s.key ? 'active' : ''}" data-scope="${escapeHtml(s.key)}">
+          ${escapeHtml(s.label)}
+        </button>
+      `).join('');
+
+      scopePillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          detailScope = btn.dataset.scope;
+          renderDetailLogs(exId);
+        });
       });
 
+      const sourceLogs =
+        detailScope === 'me' ? getDeduplicatedLogs('__all__').filter(l => isMyLog(l)) :
+        detailScope === 'all_groups' ? getDeduplicatedLogs('__all__') :
+        getDeduplicatedLogs(detailScope);
+
+      const targetLogs = sourceLogs.filter(l => l.exerciseId === exId);
       const todayLogs = targetLogs.filter(l => l.date === today);
       const pastLogs = targetLogs.filter(l => l.date !== today);
+      const showUserChip = detailScope !== 'me';
 
       const buildItemHtml = (rec, setNum) => {
         const canDelete = isMyLog(rec);
@@ -1563,9 +1722,9 @@
           <li class="set-item ${rec.isPrivate ? 'is-private' : ''}">
             <div>
               <div class="set-main">
-                ${detailScope === 'all' ? `<span class="user-chip">${escapeHtml(ownerName)}</span>` : ''}
+                ${showUserChip ? `<span class="user-chip">${escapeHtml(ownerName)}</span>` : ''}
                 <span class="set-num">${setNum}${unit}目</span>
-                ${rec.isPrivate ? '<span class="private-badge">🔒 自分のみ</span>' : ''}
+                ${rec.isPrivate ? '<span class="private-badge">🔒 プライベート</span>' : ''}
                 <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
               </div>
               ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
@@ -1620,6 +1779,40 @@
       });
     }
 
+    // カレンダー用のグループプルダウン描画
+    function renderCalendarGroupSelect() {
+      const selectEl = document.getElementById('cal-group-select');
+      const options = [
+        { value: '__personal__', label: '👤 自分の記録のみ（共有＋プライベート）' }
+      ];
+
+      if (joinedGroupIds.length > 1) {
+        options.push({ value: '__all__', label: `👥 すべての所属グループ（${joinedGroupIds.length}件まとめて表示）` });
+      }
+
+      joinedGroupIds.forEach(gId => {
+        const g = groupStates[gId];
+        const name = g ? g.name : gId;
+        const memberCount = g ? g.members.length : 0;
+        options.push({
+          value: gId,
+          label: `👥 ${name}（${memberCount}人 / コード:${gId}）`
+        });
+      });
+
+      // 選択中のグループが有効でなければ初期値へ補正
+      if (!options.some(o => o.value === calSelectedGroupId)) {
+        calSelectedGroupId = joinedGroupIds.length === 1 ? joinedGroupIds[0]
+          : joinedGroupIds.length > 1 ? '__all__'
+          : '__personal__';
+      }
+
+      selectEl.innerHTML = options.map(o =>
+        `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`
+      ).join('');
+      selectEl.value = calSelectedGroupId;
+    }
+
     // カレンダー用の種目プルダウン描画
     function renderCalendarExerciseSelect() {
       const selectEl = document.getElementById('cal-exercise-select');
@@ -1638,51 +1831,68 @@
       });
 
       selectEl.innerHTML = html;
-      if (targetVal && allEx.some(e => e.id === targetVal)) {
-        selectEl.value = targetVal;
-      } else {
-        selectEl.value = '';
-      }
+      selectEl.value = (targetVal && allEx.some(e => e.id === targetVal)) ? targetVal : '';
     }
 
     // ③ カレンダー画面の描画
     function renderCalendarView() {
-      const allLogs = getCombinedLogs();
-      const allEx = getAllExercises();
-
-      // 種目プルダウンを更新
+      renderCalendarGroupSelect();
       renderCalendarExerciseSelect();
 
-      // 絞り込み中種目の情報
+      const allEx = getAllExercises();
+      const scopeLogs = getDeduplicatedLogs(calSelectedGroupId);
       const activeEx = calFilterExerciseId ? allEx.find(e => e.id === calFilterExerciseId) : null;
       if (calFilterExerciseId && !activeEx) calFilterExerciseId = '';
 
-      // メンバー一覧
-      const memberSet = new Set(groupMembers);
+      // 選択中グループのメンバー一覧を取得
+      const memberSet = new Set();
       if (userName) memberSet.add(userName);
-      sharedLogs.forEach(l => { if (l.userName) memberSet.add(l.userName); });
+
+      if (calSelectedGroupId === '__all__') {
+        joinedGroupIds.forEach(gId => {
+          const st = groupStates[gId];
+          if (st) {
+            st.members.forEach(m => memberSet.add(m));
+            st.logs.forEach(l => { if (l.userName) memberSet.add(l.userName); });
+          }
+        });
+      } else if (calSelectedGroupId !== '__personal__') {
+        const st = groupStates[calSelectedGroupId];
+        if (st) {
+          st.members.forEach(m => memberSet.add(m));
+          st.logs.forEach(l => { if (l.userName) memberSet.add(l.userName); });
+        }
+      }
       const members = Array.from(memberSet);
 
-      const pillsEl = document.getElementById('cal-member-pills');
-      const pillItems = [
-        { key: 'all', label: 'グループ全員' },
-        { key: 'me', label: `自分 (${userName || '-'})` },
-        ...members.filter(m => m !== userName).map(m => ({ key: m, label: m }))
-      ];
-      if (!pillItems.some(p => p.key === calFilterUser)) calFilterUser = 'all';
+      // メンバー選択ピル（「自分の記録のみ」のときは非表示にしてスッキリさせる）
+      const memberSection = document.getElementById('cal-member-section');
+      if (calSelectedGroupId === '__personal__') {
+        memberSection.classList.add('hidden');
+        calFilterUser = 'me';
+      } else {
+        memberSection.classList.remove('hidden');
+        const pillsEl = document.getElementById('cal-member-pills');
+        const pillItems = [
+          { key: 'all', label: 'グループ全員' },
+          { key: 'me', label: `自分 (${userName || '-'})` },
+          ...members.filter(m => m !== userName).map(m => ({ key: m, label: m }))
+        ];
+        if (!pillItems.some(p => p.key === calFilterUser)) calFilterUser = 'all';
 
-      pillsEl.innerHTML = pillItems.map(p => `
-        <button class="pill-btn ${calFilterUser === p.key ? 'active' : ''}" data-user="${escapeHtml(p.key)}">
-          ${escapeHtml(p.label)}
-        </button>
-      `).join('');
+        pillsEl.innerHTML = pillItems.map(p => `
+          <button class="pill-btn ${calFilterUser === p.key ? 'active' : ''}" data-user="${escapeHtml(p.key)}">
+            ${escapeHtml(p.label)}
+          </button>
+        `).join('');
 
-      pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          calFilterUser = btn.dataset.user;
-          renderCalendarView();
+        pillsEl.querySelectorAll('.pill-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            calFilterUser = btn.dataset.user;
+            renderCalendarView();
+          });
         });
-      });
+      }
 
       // 種目絞り込みステータスバー
       const activeBar = document.getElementById('cal-ex-active-bar');
@@ -1700,7 +1910,7 @@
       }
 
       // メンバー＋種目で絞り込んだログ
-      const filteredLogs = allLogs.filter(l => {
+      const filteredLogs = scopeLogs.filter(l => {
         const userMatch =
           calFilterUser === 'all' ? true :
           calFilterUser === 'me' ? isMyLog(l) :
@@ -1712,10 +1922,10 @@
 
       const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
 
-      // 統計カード（種目絞り込み時はその種目の実施回数）
+      // 統計カード
       const statsIsMe = calFilterUser === 'all' || calFilterUser === 'me';
       const statsLabelUser = statsIsMe ? (userName || '自分') : calFilterUser;
-      const statsLogs = allLogs.filter(l => {
+      const statsLogs = scopeLogs.filter(l => {
         const userMatch = statsIsMe ? isMyLog(l) : (!l.isPrivate && l.userName === calFilterUser);
         if (!userMatch) return false;
         if (activeEx) return l.exerciseId === activeEx.id;
@@ -1735,13 +1945,13 @@
       document.getElementById('stat-month-count').textContent = `${monthDaysSet.size}回`;
       document.getElementById('stat-total-count').textContent = `${totalDaysSet.size}回`;
 
-      // メンバー別の今月回数
+      // 選択中グループのメンバー別回数
       const rankingWrap = document.getElementById('member-ranking-wrap');
-      if (members.length > 1) {
+      if (calSelectedGroupId !== '__personal__' && members.length > 1) {
         rankingWrap.classList.remove('hidden');
         const counts = members.map(m => {
           const days = new Set(
-            allLogs
+            scopeLogs
               .filter(l => {
                 const matchUser = m === userName ? isMyLog(l) : (!l.isPrivate && l.userName === m);
                 if (!matchUser || !l.date.startsWith(monthPrefix)) return false;
@@ -1762,7 +1972,7 @@
         rankingWrap.classList.add('hidden');
       }
 
-      // カレンダー生成
+      // カレンダー描画
       document.getElementById('cal-month-label').textContent = `${calYear}年 ${calMonth + 1}月`;
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
@@ -1779,9 +1989,7 @@
 
       const gridEl = document.getElementById('cal-grid');
       let cellsHtml = '';
-      for (let i = 0; i < firstDay; i++) {
-        cellsHtml += '<div class="cal-day empty"></div>';
-      }
+      for (let i = 0; i < firstDay; i++) cellsHtml += '<div class="cal-day empty"></div>';
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${monthPrefix}-${String(d).padStart(2, '0')}`;
         const info = dayMap[dateStr];
@@ -1811,7 +2019,7 @@
         });
       });
 
-      // 種目絞り込み時：実施日ごとのトレーニング内容一覧を表示
+      // 種目絞り込み時の実施日一覧
       const exHistorySection = document.getElementById('cal-ex-history-section');
       if (activeEx) {
         exHistorySection.classList.remove('hidden');
@@ -1843,7 +2051,7 @@
               <div class="ex-history-card ${isSelected ? 'active-date' : ''}" data-jump-date="${date}">
                 <div class="ex-history-header">
                   <span>📅 ${escapeHtml(formatDisplayDate(date))}</span>
-                  <span style="font-size: 0.78rem; color: var(--muted);">${logs.length}${unit}（タップでカレンダー移動）</span>
+                  <span style="font-size: 0.78rem; color: var(--muted);">${logs.length}${unit}（タップで移動）</span>
                 </div>
                 ${logs.map(rec => {
                   const key = isMyLog(rec) ? '__me__' : rec.userName;
@@ -1853,7 +2061,7 @@
                     <div class="day-set-line">
                       ${calFilterUser === 'all' ? `<span class="user-chip">${escapeHtml(uName)}</span>` : ''}
                       <span>${userCounter[key]}${unit}目：<strong>${escapeHtml(formatSetValue(rec))}</strong></span>
-                      ${rec.isPrivate ? '<span class="private-badge">🔒 自分のみ</span>' : ''}
+                      ${rec.isPrivate ? '<span class="private-badge">🔒 プライベート</span>' : ''}
                       ${rec.memo ? `<span style="color: var(--muted);">（${escapeHtml(rec.memo)}）</span>` : ''}
                     </div>
                   `;
@@ -1913,7 +2121,7 @@
                     ${sets.map((s, idx) => `
                       <div class="day-set-line">
                         <span>${idx + 1}${unit}目：<strong>${escapeHtml(formatSetValue(s))}</strong></span>
-                        ${s.isPrivate ? '<span class="private-badge">🔒 自分のみ</span>' : ''}
+                        ${s.isPrivate ? '<span class="private-badge">🔒 プライベート</span>' : ''}
                         ${s.memo ? `<span style="color: var(--muted);">（${escapeHtml(s.memo)}）</span>` : ''}
                       </div>
                     `).join('')}
@@ -1926,27 +2134,95 @@
       }
     }
 
-    // ④ グループ管理画面の描画
+    // ④ グループ管理画面の描画（複数グループ一覧）
     function renderGroupView() {
       document.getElementById('settings-username').value = userName;
-      const activeInfo = document.getElementById('group-active-info');
-      const noneInfo = document.getElementById('group-none-info');
+      document.getElementById('joined-group-count').textContent = `${joinedGroupIds.length}件`;
 
-      if (isFirebaseConfigured && groupId) {
-        activeInfo.classList.remove('hidden');
-        noneInfo.classList.add('hidden');
-        document.getElementById('display-group-name').textContent = groupName || '筋トレグループ';
-        document.getElementById('display-group-code').textContent = groupId;
-        document.getElementById('display-invite-url').textContent = getInviteUrl(groupId);
-
-        const membersEl = document.getElementById('group-members-list');
-        membersEl.innerHTML = groupMembers.length > 0
-          ? groupMembers.map(m => `<div class="member-stat-chip">👤 ${escapeHtml(m)}</div>`).join('')
-          : '<span class="empty-msg">メンバー情報を読み込み中...</span>';
-      } else {
-        activeInfo.classList.add('hidden');
-        noneInfo.classList.remove('hidden');
+      const listEl = document.getElementById('joined-groups-list');
+      if (!isFirebaseConfigured || joinedGroupIds.length === 0) {
+        listEl.innerHTML = '<p class="empty-msg">現在参加しているグループはありません。下から新しくグループを作るか、招待コードで参加してください。</p>';
+        return;
       }
+
+      listEl.innerHTML = joinedGroupIds.map(gId => {
+        const g = groupStates[gId];
+        const gName = g ? g.name : '読み込み中...';
+        const gPw = g && g.password ? g.password : '';
+        const members = g ? g.members : [];
+        const inviteUrl = getInviteUrl(gId);
+
+        return `
+          <div class="group-item-card">
+            <div class="group-item-head">
+              <div class="group-item-name">👥 ${escapeHtml(gName)}</div>
+              <span class="status-pill synced">同期中</span>
+            </div>
+            <div class="invite-box">
+              <div class="code-row">
+                <div>
+                  <span style="font-size: 0.74rem; color: var(--muted);">招待コード：</span>
+                  <span class="code-big">${escapeHtml(gId)}</span>
+                </div>
+                <div class="pw-tag">
+                  ${gPw ? `🔑 パスワード：<strong>${escapeHtml(gPw)}</strong>` : '🔓 パスワードなし'}
+                </div>
+              </div>
+              <div style="font-size: 0.74rem; color: var(--muted); margin-top: 4px;">招待リンク</div>
+              <div style="color: #93c5fd;">${escapeHtml(inviteUrl)}</div>
+            </div>
+            <div style="font-size: 0.78rem; color: var(--muted);">参加メンバー（${members.length}人）</div>
+            <div class="member-stats">
+              ${members.length > 0
+                ? members.map(m => `<div class="member-stat-chip">👤 ${escapeHtml(m)}</div>`).join('')
+                : '<span class="empty-msg">読み込み中...</span>'}
+            </div>
+            <div class="group-card-btns">
+              <button class="primary-btn copy-group-invite-btn" data-gid="${escapeHtml(gId)}" style="padding: 9px; font-size: 0.84rem;">招待情報をコピー</button>
+              <button class="delete-exercise-btn leave-one-group-btn" data-gid="${escapeHtml(gId)}" style="padding: 9px; font-size: 0.84rem;">このグループを抜ける</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 招待コピーボタン
+      listEl.querySelectorAll('.copy-group-invite-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const gId = btn.dataset.gid;
+          const g = groupStates[gId];
+          const url = getInviteUrl(gId);
+          const shareText = g && g.password
+            ? `筋トレグループ「${g.name}」への招待\nURL：${url}\n招待コード：${gId}\nパスワード：${g.password}`
+            : `筋トレグループ「${g ? g.name : gId}」への招待\nURL：${url}\n招待コード：${gId}`;
+          try {
+            await navigator.clipboard.writeText(shareText);
+            btn.textContent = 'コピーしました！';
+            btn.classList.add('saved');
+            setTimeout(() => {
+              btn.textContent = '招待情報をコピー';
+              btn.classList.remove('saved');
+            }, 1400);
+          } catch {
+            prompt('以下をコピーして送ってください', shareText);
+          }
+        });
+      });
+
+      // グループ脱退ボタン
+      listEl.querySelectorAll('.leave-one-group-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gId = btn.dataset.gid;
+          const g = groupStates[gId];
+          if (!confirm(`「${g ? g.name : gId}」から抜けますか？（グループ上の過去記録自体は残ります）`)) return;
+          unsubscribeGroup(gId);
+          joinedGroupIds = joinedGroupIds.filter(id => id !== gId);
+          saveJoinedGroupIds();
+          if (calSelectedGroupId === gId) {
+            calSelectedGroupId = joinedGroupIds.length > 0 ? joinedGroupIds[0] : '__personal__';
+          }
+          renderAll();
+        });
+      });
     }
 
     function renderAll() {
@@ -1958,7 +2234,6 @@
     }
 
     // ===== イベント設定 =====
-
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -1974,17 +2249,16 @@
     });
 
     document.getElementById('back-btn').addEventListener('click', () => switchTab('exercises'));
-    document.querySelectorAll('#detail-scope-pills .pill-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('#detail-scope-pills .pill-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        detailScope = btn.dataset.scope;
-        if (currentExerciseId) renderDetailLogs(currentExerciseId);
-      });
-    });
 
-    // 非公開チェック切り替え
-    document.getElementById('input-private').addEventListener('change', updatePrivateToggleUI);
+    // 共有 / プライベート 2択ボタン
+    document.getElementById('vis-shared-btn').addEventListener('click', () => {
+      recordVisibility = 'shared';
+      updateVisibilityUI();
+    });
+    document.getElementById('vis-private-btn').addEventListener('click', () => {
+      recordVisibility = 'private';
+      updateVisibilityUI();
+    });
 
     // 記録を追加
     document.getElementById('add-set-btn').addEventListener('click', async () => {
@@ -1999,7 +2273,7 @@
       const primaryVal = document.getElementById('input-primary').value.trim();
       const secondaryVal = document.getElementById('input-secondary').value.trim();
       const memo = document.getElementById('input-memo').value.trim();
-      const isPrivate = document.getElementById('input-private').checked;
+      const isPrivate = recordVisibility === 'private';
 
       let record;
       if (isTreadmill) {
@@ -2044,19 +2318,30 @@
         };
       }
 
-      await saveNewLog(record);
-      document.getElementById('input-memo').value = '';
-
-      const btn = document.getElementById('add-set-btn');
-      btn.textContent = isPrivate ? '🔒 自分のみで記録しました！' : '記録しました！';
-      btn.classList.add('saved');
-      setTimeout(() => {
-        btn.classList.remove('saved');
-        updatePrivateToggleUI();
-      }, 900);
+      try {
+        await saveNewLog(record);
+        document.getElementById('input-memo').value = '';
+        const btn = document.getElementById('add-set-btn');
+        btn.textContent = isPrivate ? '🔒 プライベートで記録しました！' : '記録しました！';
+        btn.classList.add('saved');
+        setTimeout(() => {
+          btn.classList.remove('saved');
+          updateVisibilityUI();
+        }, 900);
+      } catch (err) {
+        console.error(err);
+        alert('記録の保存に失敗しました。通信状況やFirebaseの設定を確認してください。');
+      }
     });
 
-    // カレンダー種目選択イベント
+    // カレンダー：グループ切り替え
+    document.getElementById('cal-group-select').addEventListener('change', (e) => {
+      calSelectedGroupId = e.target.value;
+      calFilterUser = calSelectedGroupId === '__personal__' ? 'me' : 'all';
+      renderCalendarView();
+    });
+
+    // カレンダー：種目選択
     document.getElementById('cal-exercise-select').addEventListener('change', (e) => {
       calSelectDraftValue = e.target.value;
     });
@@ -2067,12 +2352,8 @@
       calSelectDraftValue = selectedId;
 
       if (selectedId) {
-        // 「グループ全員」のまま検索ボタンを押したときは、本人の記録が見やすいよう「自分」に切り替え
-        if (calFilterUser === 'all') {
-          calFilterUser = 'me';
-        }
-        // 直近の実施日があれば自動でその月・その日に合わせる
-        const matched = getCombinedLogs().filter(l => {
+        if (calFilterUser === 'all') calFilterUser = 'me';
+        const matched = getDeduplicatedLogs(calSelectedGroupId).filter(l => {
           const userMatch = calFilterUser === 'me' ? isMyLog(l) : (!l.isPrivate && l.userName === calFilterUser);
           return userMatch && l.exerciseId === selectedId;
         });
@@ -2110,14 +2391,10 @@
     document.getElementById('submit-new-exercise').addEventListener('click', async () => {
       const part = document.getElementById('new-ex-part').value;
       const name = document.getElementById('new-ex-name').value.trim();
-      const points = document.getElementById('new-ex-points').value
-        .split('\n').map(s => s.trim()).filter(Boolean);
+      const points = document.getElementById('new-ex-points').value.split('\n').map(s => s.trim()).filter(Boolean);
       const ng = document.getElementById('new-ex-ng').value.trim();
 
-      if (!name) {
-        alert('種目名を入力してください');
-        return;
-      }
+      if (!name) { alert('種目名を入力してください'); return; }
 
       const newEx = {
         id: 'custom-' + Date.now(),
@@ -2136,13 +2413,14 @@
 
     document.getElementById('delete-exercise-btn').addEventListener('click', async () => {
       if (!currentExerciseId) return;
-      const ex = customExercises.find(e => e.id === currentExerciseId);
+      const ex = getAllExercises().find(e => e.id === currentExerciseId && e.isCustom);
       if (!ex) return;
       if (!confirm(`「${ex.name}」を一覧から削除しますか？`)) return;
       await removeCustomExercise(currentExerciseId);
       switchTab('exercises');
     });
 
+    // カレンダー月移動
     document.getElementById('cal-prev').addEventListener('click', () => {
       calMonth--;
       if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -2154,137 +2432,204 @@
       renderCalendarView();
     });
 
+    // ユーザー名保存（全所属グループへ反映）
     document.getElementById('save-username-btn').addEventListener('click', async () => {
       const name = document.getElementById('settings-username').value.trim();
       if (!name) { alert('ユーザー名を入力してください'); return; }
       userName = name;
       localStorage.setItem(STORAGE_KEYS.userName, userName);
-      if (isFirebaseConfigured && groupId) {
-        await setDoc(doc(db, 'groups', groupId, 'members', encodeURIComponent(userName)), {
-          name: userName,
-          updatedAt: Date.now()
-        }, { merge: true });
+      if (isFirebaseConfigured && joinedGroupIds.length > 0) {
+        await Promise.all(
+          joinedGroupIds.map(gId =>
+            setDoc(doc(db, 'groups', gId, 'members', encodeURIComponent(userName)), {
+              name: userName,
+              updatedAt: Date.now()
+            }, { merge: true })
+          )
+        );
       }
       renderAll();
       alert('ユーザー名を保存しました');
     });
 
+    // 新規グループ作成（パスワード対応）
     document.getElementById('create-group-btn').addEventListener('click', async () => {
-      if (!isFirebaseConfigured) {
-        alert('先に index.html に Firebase の設定を貼り付けてください。');
-        return;
-      }
+      if (!isFirebaseConfigured) { alert('先に index.html に Firebase の設定を貼り付けてください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
+
       const name = document.getElementById('create-group-name').value.trim() || '筋トレグループ';
+      const password = document.getElementById('create-group-password').value.trim();
       const newCode = generateGroupCode();
 
-      await setDoc(doc(db, 'groups', newCode), {
-        name,
-        createdBy: userName,
-        createdAt: Date.now()
-      });
+      try {
+        await setDoc(doc(db, 'groups', newCode), {
+          name,
+          password,
+          createdBy: userName,
+          createdAt: Date.now()
+        });
 
-      groupId = newCode;
-      localStorage.setItem(STORAGE_KEYS.groupId, groupId);
-      document.getElementById('create-group-name').value = '';
-      await connectToGroup(groupId);
-      alert(`グループ「${name}」を作成しました！招待リンクを仲間に送ってください。`);
+        if (!joinedGroupIds.includes(newCode)) {
+          joinedGroupIds.push(newCode);
+          saveJoinedGroupIds();
+        }
+        calSelectedGroupId = newCode;
+        document.getElementById('create-group-name').value = '';
+        document.getElementById('create-group-password').value = '';
+
+        await subscribeGroup(newCode);
+        renderAll();
+        alert(`グループ「${name}」を作成しました！\n招待コード：${newCode}${password ? `\nパスワード：${password}` : ''}`);
+      } catch (err) {
+        console.error(err);
+        alert('グループの作成に失敗しました。');
+      }
     });
 
+    // 招待コード＋パスワードで参加
     document.getElementById('join-group-btn').addEventListener('click', async () => {
-      if (!isFirebaseConfigured) {
-        alert('先に index.html に Firebase の設定を貼り付けてください。');
-        return;
-      }
+      if (!isFirebaseConfigured) { alert('先に index.html に Firebase の設定を貼り付けてください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
+
       const code = document.getElementById('join-group-code').value.trim().toUpperCase();
+      const inputPw = document.getElementById('join-group-password').value.trim();
       if (!code) { alert('招待コードを入力してください'); return; }
 
-      const snap = await getDoc(doc(db, 'groups', code));
-      if (!snap.exists()) {
-        alert('その招待コードのグループが見つかりません。コードを確認してください。');
+      if (joinedGroupIds.includes(code)) {
+        alert('すでにこのグループに参加しています。');
         return;
       }
 
-      groupId = code;
-      localStorage.setItem(STORAGE_KEYS.groupId, groupId);
-      document.getElementById('join-group-code').value = '';
-      await connectToGroup(groupId);
-      alert(`グループ「${snap.data().name}」に参加しました！`);
-    });
-
-    document.getElementById('copy-invite-btn').addEventListener('click', async () => {
-      if (!groupId) return;
-      const url = getInviteUrl(groupId);
       try {
-        await navigator.clipboard.writeText(url);
-        const btn = document.getElementById('copy-invite-btn');
-        btn.textContent = '招待リンクをコピーしました！';
-        btn.classList.add('saved');
-        setTimeout(() => {
-          btn.textContent = '招待リンクをコピー（LINE等で共有）';
-          btn.classList.remove('saved');
-        }, 1400);
-      } catch {
-        prompt('下のURLをコピーして送ってください', url);
+        const snap = await getDoc(doc(db, 'groups', code));
+        if (!snap.exists()) {
+          alert('その招待コードのグループが見つかりません。コードを確認してください。');
+          return;
+        }
+        const data = snap.data();
+        const requiredPw = data.password || '';
+        if (requiredPw && inputPw !== requiredPw) {
+          alert('パスワードが違います。招待者から聞いたパスワードを確認してください。');
+          return;
+        }
+
+        joinedGroupIds.push(code);
+        saveJoinedGroupIds();
+        calSelectedGroupId = code;
+        document.getElementById('join-group-code').value = '';
+        document.getElementById('join-group-password').value = '';
+
+        await subscribeGroup(code);
+        renderAll();
+        alert(`グループ「${data.name || code}」に参加しました！`);
+      } catch (err) {
+        console.error(err);
+        alert('グループ参加時にエラーが発生しました。');
       }
     });
 
-    document.getElementById('leave-group-btn').addEventListener('click', () => {
-      if (!confirm('グループから抜けて個人モードに戻りますか？（グループ上の過去記録は残ります）')) return;
-      groupId = '';
-      localStorage.removeItem(STORAGE_KEYS.groupId);
-      connectToGroup('');
-    });
-
+    // 初回・招待リンク参加モーダル
     const welcomeModal = document.getElementById('welcome-modal');
-    function openWelcomeModal(inviteCode = null) {
-      pendingInviteGroupId = inviteCode;
-      if (inviteCode) {
-        document.getElementById('welcome-title').textContent = 'グループへの招待';
+    function openWelcomeModal(inviteInfo = null) {
+      pendingInvite = inviteInfo;
+      const pwWrap = document.getElementById('welcome-password-wrap');
+      const pwInput = document.getElementById('welcome-password');
+      const cancelBtn = document.getElementById('welcome-cancel-btn');
+
+      if (inviteInfo) {
+        document.getElementById('welcome-title').textContent = `「${inviteInfo.groupName}」への招待`;
         document.getElementById('welcome-desc').textContent =
-          `グループ（コード：${inviteCode}）に参加します。グループ内で表示するユーザー名を設定してください。`;
+          `グループ（コード：${inviteInfo.groupId}）に参加します。${inviteInfo.requiredPassword ? 'ユーザー名とパスワードを入力してください。' : 'ユーザー名を確認してください。'}`;
+        pwWrap.classList.toggle('hidden', !inviteInfo.requiredPassword);
+        pwInput.value = '';
+        cancelBtn.classList.remove('hidden');
       } else {
         document.getElementById('welcome-title').textContent = 'ユーザー名を設定';
         document.getElementById('welcome-desc').textContent =
           'カレンダーやグループ内で誰の記録かわかるように、表示名を入力してください。';
+        pwWrap.classList.add('hidden');
+        cancelBtn.classList.add('hidden');
       }
       document.getElementById('welcome-username').value = userName;
       welcomeModal.classList.remove('hidden');
     }
 
+    document.getElementById('welcome-cancel-btn').addEventListener('click', () => {
+      pendingInvite = null;
+      history.replaceState(null, '', location.pathname);
+      welcomeModal.classList.add('hidden');
+      if (!userName) openWelcomeModal();
+    });
+
     document.getElementById('welcome-submit-btn').addEventListener('click', async () => {
       const name = document.getElementById('welcome-username').value.trim();
       if (!name) { alert('ユーザー名を入力してください'); return; }
+
+      if (pendingInvite) {
+        if (pendingInvite.requiredPassword) {
+          const pw = document.getElementById('welcome-password').value.trim();
+          if (pw !== pendingInvite.requiredPassword) {
+            alert('パスワードが違います。もう一度確認してください。');
+            return;
+          }
+        }
+        userName = name;
+        localStorage.setItem(STORAGE_KEYS.userName, userName);
+        const code = pendingInvite.groupId;
+        if (!joinedGroupIds.includes(code)) {
+          joinedGroupIds.push(code);
+          saveJoinedGroupIds();
+        }
+        calSelectedGroupId = code;
+        pendingInvite = null;
+        history.replaceState(null, '', location.pathname);
+        welcomeModal.classList.add('hidden');
+        await syncAllJoinedGroups();
+        return;
+      }
+
       userName = name;
       localStorage.setItem(STORAGE_KEYS.userName, userName);
       welcomeModal.classList.add('hidden');
-
-      if (pendingInviteGroupId && isFirebaseConfigured) {
-        groupId = pendingInviteGroupId;
-        localStorage.setItem(STORAGE_KEYS.groupId, groupId);
-        history.replaceState(null, '', location.pathname);
-        pendingInviteGroupId = null;
-        await connectToGroup(groupId);
-      } else {
-        await connectToGroup(groupId);
-      }
+      await syncAllJoinedGroups();
     });
 
+    // ===== 起動処理 =====
     async function init() {
+      loadLocalStorageData();
+
       const urlGroup = new URLSearchParams(location.search).get('group');
       if (urlGroup && isFirebaseConfigured) {
         const cleanCode = urlGroup.trim().toUpperCase();
-        if (!userName || groupId !== cleanCode) {
-          openWelcomeModal(cleanCode);
-          return;
+        if (!joinedGroupIds.includes(cleanCode)) {
+          try {
+            const snap = await getDoc(doc(db, 'groups', cleanCode));
+            if (snap.exists()) {
+              const d = snap.data();
+              await syncAllJoinedGroups();
+              openWelcomeModal({
+                groupId: cleanCode,
+                groupName: d.name || '筋トレグループ',
+                requiredPassword: d.password || ''
+              });
+              return;
+            } else {
+              alert('招待リンクのグループが見つかりませんでした。');
+              history.replaceState(null, '', location.pathname);
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        } else {
+          calSelectedGroupId = cleanCode;
+          history.replaceState(null, '', location.pathname);
         }
       }
 
       if (!userName) {
         openWelcomeModal();
       }
-      await connectToGroup(groupId);
+      await syncAllJoinedGroups();
     }
 
     init();
