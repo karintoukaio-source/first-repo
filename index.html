@@ -16,6 +16,7 @@
       --accent: #3b82f6;
       --success: #10b981;
       --warning: #f59e0b;
+      --purple: #a78bfa;
       --danger: #f87171;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -209,6 +210,14 @@
       padding: 2px 8px;
       border-radius: 999px;
     }
+    .private-badge {
+      font-size: 0.72rem;
+      color: #ddd6fe;
+      background: rgba(167, 139, 250, 0.2);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
     .exercise-card h2 { font-size: 1.05rem; margin-bottom: 3px; }
     .card-sub { font-size: 0.8rem; color: var(--muted); }
     .arrow { font-size: 1.3rem; color: var(--muted); flex-shrink: 0; }
@@ -284,7 +293,43 @@
       font-size: 16px;
       font-family: inherit;
     }
-    .memo-input { margin-bottom: 12px; }
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--purple);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .memo-input { margin-bottom: 10px; }
+
+    /* 非公開（個人用）トグル欄 */
+    .private-toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .private-toggle.active {
+      background: rgba(167, 139, 250, 0.12);
+      border-color: rgba(167, 139, 250, 0.65);
+    }
+    .private-toggle-title {
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+    .private-toggle-desc {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
     .primary-btn {
       width: 100%;
       background: var(--accent);
@@ -297,6 +342,7 @@
       cursor: pointer;
     }
     .primary-btn.saved { background: var(--success); }
+    .primary-btn.private-mode { background: #7c3aed; }
     .secondary-btn {
       width: 100%;
       background: var(--sub-bg);
@@ -339,6 +385,9 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px 12px;
+    }
+    .set-item.is-private {
+      border-color: rgba(167, 139, 250, 0.45);
     }
     .set-main {
       display: flex;
@@ -395,7 +444,51 @@
       border-bottom: 1px solid var(--border);
     }
 
-    /* カレンダー画面 */
+    /* カレンダー画面・種目絞り込み */
+    .cal-ex-search-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .cal-ex-search-row select {
+      flex: 1;
+      min-width: 0;
+    }
+    .cal-ex-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .cal-ex-active-bar {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      color: #6ee7b7;
+      flex-wrap: wrap;
+    }
+    .cal-ex-clear-btn {
+      background: var(--sub-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -471,8 +564,13 @@
       cursor: default;
     }
     .cal-day.today { border-color: var(--accent); }
+    .cal-day.hit {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(16, 185, 129, 0.7);
+      font-weight: bold;
+    }
     .cal-day.selected {
-      background: rgba(59, 130, 246, 0.25);
+      background: rgba(59, 130, 246, 0.3);
       border-color: #60a5fa;
       font-weight: bold;
     }
@@ -489,6 +587,8 @@
       background: var(--success);
     }
     .cal-dot.other { background: var(--warning); }
+    .cal-dot.private { background: var(--purple); }
+
     .day-user-block {
       background: var(--sub-bg);
       border: 1px solid var(--border);
@@ -504,6 +604,8 @@
       margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
     .day-ex-group {
       margin-bottom: 8px;
@@ -524,6 +626,33 @@
       font-size: 0.83rem;
       color: #d1d5db;
       padding-left: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+    .ex-history-card {
+      background: var(--sub-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .ex-history-card:last-child { margin-bottom: 0; }
+    .ex-history-card.active-date {
+      border-color: #60a5fa;
+      background: rgba(59, 130, 246, 0.1);
+    }
+    .ex-history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: #6ee7b7;
     }
 
     /* グループ管理画面 */
@@ -646,6 +775,16 @@
           </div>
         </div>
         <input type="text" id="input-memo" class="memo-input" placeholder="メモ（任意：余裕あり、フォーム意識など）">
+
+        <!-- 個人非公開切り替え -->
+        <label class="private-toggle" id="private-toggle-label">
+          <input type="checkbox" id="input-private">
+          <div>
+            <div class="private-toggle-title">🔒 自分だけに見えるように記録（グループに非公開）</div>
+            <div class="private-toggle-desc">チェックを入れるとこの端末のみに保存され、グループメンバーには表示されません。</div>
+          </div>
+        </label>
+
         <button class="primary-btn" id="add-set-btn">＋ このセットを記録</button>
       </section>
 
@@ -679,6 +818,21 @@
         <div class="filter-pills" id="cal-member-pills"></div>
       </section>
 
+      <!-- 種目で実施日・内容を絞り込む -->
+      <section class="section-box">
+        <div class="section-title">
+          <span>種目から行った日・内容を確認</span>
+        </div>
+        <div class="cal-ex-search-row">
+          <select id="cal-exercise-select"></select>
+          <button class="cal-ex-btn" id="cal-exercise-apply-btn">表示する</button>
+        </div>
+        <div id="cal-ex-active-bar" class="cal-ex-active-bar hidden">
+          <span id="cal-ex-active-text"></span>
+          <button class="cal-ex-clear-btn" id="cal-ex-clear-btn">絞り込み解除</button>
+        </div>
+      </section>
+
       <section class="section-box">
         <div class="stats-grid">
           <div class="stat-card">
@@ -686,7 +840,7 @@
             <div class="stat-num" id="stat-month-count">0回</div>
           </div>
           <div class="stat-card">
-            <div class="stat-label">累計ジム回数</div>
+            <div class="stat-label" id="stat-total-label">累計ジム回数</div>
             <div class="stat-num" id="stat-total-count">0回</div>
           </div>
         </div>
@@ -706,10 +860,19 @@
           <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
         </div>
         <div class="cal-grid" id="cal-grid"></div>
-        <div style="margin-top: 10px; font-size: 0.75rem; color: var(--muted); display: flex; gap: 12px;">
-          <span>● <span style="color: var(--success);">緑</span>：自分の記録あり</span>
-          <span>● <span style="color: var(--warning);">黄</span>：他メンバーの記録あり</span>
+        <div style="margin-top: 10px; font-size: 0.75rem; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap;">
+          <span>● <span style="color: var(--success);">緑</span>：自分（共有）</span>
+          <span>● <span style="color: var(--purple);">紫</span>：自分（非公開）</span>
+          <span>● <span style="color: var(--warning);">黄</span>：他メンバー</span>
         </div>
+      </section>
+
+      <!-- 種目絞り込み時：行った日と内容の一覧 -->
+      <section class="section-box hidden" id="cal-ex-history-section">
+        <div class="section-title">
+          <span id="cal-ex-history-title">種目の実施日一覧</span>
+        </div>
+        <div id="cal-ex-history-list"></div>
       </section>
 
       <section class="section-box">
@@ -872,9 +1035,11 @@
       userName: 'gym_user_name_v3',
       groupId: 'gym_group_id_v3',
       localLogs: 'gym_local_logs_v3',
+      privateLogs: 'gym_private_logs_v3',
       localCustomEx: 'gym_local_custom_ex_v3'
     };
 
+    const PART_ORDER = ['chest', 'back', 'shoulder', 'leg', 'arm', 'abs', 'treadmill', 'other'];
     const PART_LABELS = {
       chest: '胸',
       back: '背中',
@@ -938,7 +1103,8 @@
     let groupName = '';
     let groupMembers = [];
     let customExercises = [];
-    let allLogs = [];
+    let sharedLogs = [];   // グループ同期（または個人モードの通常記録）
+    let privateLogs = [];  // 常にこの端末のみに保存（グループメンバーには非公開）
 
     let activeTab = 'exercises';
     let currentPart = 'all';
@@ -951,6 +1117,8 @@
     let calMonth = now.getMonth();
     let calSelectedDate = getTodayStr();
     let calFilterUser = 'all';
+    let calFilterExerciseId = '';   // 適用中の種目ID（'' は全種目）
+    let calSelectDraftValue = '';   // プルダウンで選択中の値（リアルタイム更新対策）
 
     let unsubscribers = [];
     let pendingInviteGroupId = null;
@@ -1014,20 +1182,44 @@
       return `${base}?group=${encodeURIComponent(code)}`;
     }
 
+    // 共有ログ + 自分専用非公開ログを統合して時系列順で返す
+    function getCombinedLogs() {
+      return [...sharedLogs, ...privateLogs].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    }
+
+    // 自分の記録かどうかの判定（非公開ログは常に本人扱い）
+    function isMyLog(rec) {
+      return Boolean(rec.isPrivate) || rec.userName === userName;
+    }
+
     // ローカル保存の読み書き
+    function loadPrivateLogs() {
+      try {
+        const loaded = JSON.parse(localStorage.getItem(STORAGE_KEYS.privateLogs)) || [];
+        privateLogs = loaded.map(l => ({ ...l, isPrivate: true }));
+      } catch {
+        privateLogs = [];
+      }
+    }
+
+    function savePrivateLogs() {
+      localStorage.setItem(STORAGE_KEYS.privateLogs, JSON.stringify(privateLogs));
+    }
+
     function loadLocalData() {
       try {
-        allLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.localLogs)) || [];
-      } catch { allLogs = []; }
+        sharedLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.localLogs)) || [];
+      } catch { sharedLogs = []; }
       try {
         customExercises = JSON.parse(localStorage.getItem(STORAGE_KEYS.localCustomEx)) || [];
       } catch { customExercises = []; }
+      loadPrivateLogs();
       groupMembers = userName ? [userName] : [];
       groupName = '';
     }
 
     function saveLocalData() {
-      localStorage.setItem(STORAGE_KEYS.localLogs, JSON.stringify(allLogs));
+      localStorage.setItem(STORAGE_KEYS.localLogs, JSON.stringify(sharedLogs));
       localStorage.setItem(STORAGE_KEYS.localCustomEx, JSON.stringify(customExercises));
     }
 
@@ -1039,6 +1231,8 @@
 
     async function connectToGroup(targetGroupId) {
       clearSubscriptions();
+      loadPrivateLogs();
+
       if (!isFirebaseConfigured || !targetGroupId) {
         loadLocalData();
         renderAll();
@@ -1076,7 +1270,7 @@
       unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'members'), snap => {
         groupMembers = snap.docs.map(d => d.data().name).filter(Boolean).sort();
         renderGroupView();
-        renderCalendarView();
+        if (activeTab === 'calendar') renderCalendarView();
       }));
 
       unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'customExercises'), snap => {
@@ -1085,15 +1279,16 @@
           .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         renderList();
         if (currentExerciseId) openDetail(currentExerciseId, true);
+        if (activeTab === 'calendar') renderCalendarView();
       }));
 
       unsubscribers.push(onSnapshot(collection(db, 'groups', targetGroupId, 'logs'), snap => {
-        allLogs = snap.docs
-          .map(d => ({ ...d.data(), id: d.id }))
+        sharedLogs = snap.docs
+          .map(d => ({ ...d.data(), id: d.id, isPrivate: false }))
           .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         renderList();
         if (currentExerciseId) renderDetailLogs(currentExerciseId);
-        renderCalendarView();
+        if (activeTab === 'calendar') renderCalendarView();
       }));
 
       renderAll();
@@ -1101,20 +1296,35 @@
 
     // データの追加・削除
     async function saveNewLog(record) {
+      // 非公開チェックONなら、グループ参加中でも絶対にFirebaseへ送らず端末内のみに保存
+      if (record.isPrivate) {
+        privateLogs.push(record);
+        savePrivateLogs();
+        renderAll();
+        return;
+      }
+
       if (isFirebaseConfigured && groupId) {
         await setDoc(doc(db, 'groups', groupId, 'logs', record.id), record);
       } else {
-        allLogs.push(record);
+        sharedLogs.push(record);
         saveLocalData();
         renderAll();
       }
     }
 
-    async function removeLog(logId) {
+    async function removeLog(logId, isPrivate) {
+      if (isPrivate) {
+        privateLogs = privateLogs.filter(l => l.id !== logId);
+        savePrivateLogs();
+        renderAll();
+        return;
+      }
+
       if (isFirebaseConfigured && groupId) {
         await deleteDoc(doc(db, 'groups', groupId, 'logs', logId));
       } else {
-        allLogs = allLogs.filter(l => l.id !== logId);
+        sharedLogs = sharedLogs.filter(l => l.id !== logId);
         saveLocalData();
         renderAll();
       }
@@ -1135,7 +1345,7 @@
         await deleteDoc(doc(db, 'groups', groupId, 'customExercises', exId));
       } else {
         customExercises = customExercises.filter(e => e.id !== exId);
-        allLogs = allLogs.filter(l => l.exerciseId !== exId);
+        sharedLogs = sharedLogs.filter(l => l.exerciseId !== exId);
         saveLocalData();
         renderAll();
       }
@@ -1176,10 +1386,28 @@
       document.getElementById('firebase-warn').classList.toggle('hidden', isFirebaseConfigured);
     }
 
+    // 非公開チェックボックスの見た目更新
+    function updatePrivateToggleUI() {
+      const cb = document.getElementById('input-private');
+      const label = document.getElementById('private-toggle-label');
+      const addBtn = document.getElementById('add-set-btn');
+      const ex = getAllExercises().find(e => e.id === currentExerciseId);
+      const isTreadmill = isTreadmillExercise(ex);
+
+      label.classList.toggle('active', cb.checked);
+      addBtn.classList.toggle('private-mode', cb.checked);
+      if (cb.checked) {
+        addBtn.textContent = isTreadmill ? '🔒 自分のみで記録を追加' : '🔒 自分のみでこのセットを記録';
+      } else {
+        addBtn.textContent = isTreadmill ? '＋ この記録を追加' : '＋ このセットを記録';
+      }
+    }
+
     // ① 種目一覧の描画
     function renderList() {
       const today = getTodayStr();
       const allEx = getAllExercises();
+      const allLogs = getCombinedLogs();
       const filtered = allEx.filter(ex => currentPart === 'all' || ex.part === currentPart);
       document.getElementById('exercise-count').textContent = `表示中：${filtered.length}種目`;
 
@@ -1190,9 +1418,9 @@
       }
 
       listEl.innerHTML = filtered.map(ex => {
-        const myLogs = allLogs.filter(l => l.exerciseId === ex.id && l.userName === userName);
+        const myLogs = allLogs.filter(l => l.exerciseId === ex.id && isMyLog(l));
         const todayMyLogs = myLogs.filter(l => l.date === today);
-        const todayGroupCount = allLogs.filter(l => l.exerciseId === ex.id && l.date === today && l.userName !== userName).length;
+        const todayGroupCount = sharedLogs.filter(l => l.exerciseId === ex.id && l.date === today && l.userName !== userName).length;
         const unit = getUnitLabel(ex);
 
         let summaryText = '自分の記録なし';
@@ -1201,7 +1429,8 @@
           const latestDay = myLogs.filter(l => l.date === latestDate);
           const lastSet = latestDay[latestDay.length - 1];
           const label = latestDate === today ? '今日' : latestDate.slice(5).replace('-', '/');
-          summaryText = `自分(${label})：${formatSetValue(lastSet)}（${latestDay.length}${unit}）`;
+          const lockMark = lastSet.isPrivate ? '🔒' : '';
+          summaryText = `自分(${label})：${lockMark}${formatSetValue(lastSet)}（${latestDay.length}${unit}）`;
         }
 
         return `
@@ -1244,14 +1473,12 @@
       document.getElementById('detail-badge').textContent = PART_LABELS[ex.part] || ex.part;
       document.getElementById('detail-name').textContent = ex.name;
 
-      // 入力欄のラベルと属性を種目に合わせて切り替え
       const formTitle = document.getElementById('detail-form-title');
       const labelPrimary = document.getElementById('label-primary');
       const labelSecondary = document.getElementById('label-secondary');
       const inputPrimary = document.getElementById('input-primary');
       const inputSecondary = document.getElementById('input-secondary');
       const inputMemo = document.getElementById('input-memo');
-      const addBtn = document.getElementById('add-set-btn');
 
       if (isTreadmill) {
         formTitle.innerHTML = `記録を追加（<span id="detail-input-user">${escapeHtml(userName || '自分')}</span>）`;
@@ -1262,7 +1489,6 @@
         inputSecondary.step = '1';
         inputSecondary.placeholder = '例: 30';
         inputMemo.placeholder = 'メモ（任意：傾斜、距離、きつさなど）';
-        addBtn.textContent = '＋ この記録を追加';
       } else {
         formTitle.innerHTML = `セットを追加（<span id="detail-input-user">${escapeHtml(userName || '自分')}</span>）`;
         labelPrimary.textContent = '重量 (kg)';
@@ -1272,8 +1498,8 @@
         inputSecondary.step = '1';
         inputSecondary.placeholder = '例: 10';
         inputMemo.placeholder = 'メモ（任意：余裕あり、フォーム意識など）';
-        addBtn.textContent = '＋ このセットを記録';
       }
+      updatePrivateToggleUI();
 
       const pointsEl = document.getElementById('detail-points');
       const ngEl = document.getElementById('detail-ng');
@@ -1298,7 +1524,7 @@
       document.getElementById('custom-delete-area').classList.toggle('hidden', !ex.isCustom);
 
       if (!keepInput) {
-        const myLogs = allLogs.filter(l => l.exerciseId === exId && l.userName === userName);
+        const myLogs = getCombinedLogs().filter(l => l.exerciseId === exId && isMyLog(l));
         const last = myLogs[myLogs.length - 1];
         if (isTreadmill) {
           inputPrimary.value = last && last.speed !== undefined ? last.speed : '';
@@ -1318,16 +1544,36 @@
       const today = getTodayStr();
       const ex = getAllExercises().find(e => e.id === exId);
       const unit = getUnitLabel(ex);
+      const allLogs = getCombinedLogs();
       document.getElementById('today-date-label').textContent = formatDisplayDate(today);
 
       const targetLogs = allLogs.filter(l => {
         if (l.exerciseId !== exId) return false;
-        if (detailScope === 'me') return l.userName === userName;
+        if (detailScope === 'me') return isMyLog(l);
         return true;
       });
 
       const todayLogs = targetLogs.filter(l => l.date === today);
       const pastLogs = targetLogs.filter(l => l.date !== today);
+
+      const buildItemHtml = (rec, setNum) => {
+        const canDelete = isMyLog(rec);
+        const ownerName = rec.isPrivate ? (userName || '自分') : rec.userName;
+        return `
+          <li class="set-item ${rec.isPrivate ? 'is-private' : ''}">
+            <div>
+              <div class="set-main">
+                ${detailScope === 'all' ? `<span class="user-chip">${escapeHtml(ownerName)}</span>` : ''}
+                <span class="set-num">${setNum}${unit}目</span>
+                ${rec.isPrivate ? '<span class="private-badge">🔒 自分のみ</span>' : ''}
+                <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
+              </div>
+              ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
+            </div>
+            ${canDelete ? `<button class="delete-btn" data-id="${escapeHtml(rec.id)}" data-private="${rec.isPrivate ? 'true' : 'false'}">削除</button>` : ''}
+          </li>
+        `;
+      };
 
       const todayListEl = document.getElementById('today-list');
       if (todayLogs.length === 0) {
@@ -1335,21 +1581,9 @@
       } else {
         const userSetCounter = {};
         todayListEl.innerHTML = todayLogs.map(rec => {
-          userSetCounter[rec.userName] = (userSetCounter[rec.userName] || 0) + 1;
-          const canDelete = rec.userName === userName;
-          return `
-            <li class="set-item">
-              <div>
-                <div class="set-main">
-                  ${detailScope === 'all' ? `<span class="user-chip">${escapeHtml(rec.userName)}</span>` : ''}
-                  <span class="set-num">${userSetCounter[rec.userName]}${unit}目</span>
-                  <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
-                </div>
-                ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
-              </div>
-              ${canDelete ? `<button class="delete-btn" data-id="${escapeHtml(rec.id)}">削除</button>` : ''}
-            </li>
-          `;
+          const key = isMyLog(rec) ? '__me__' : rec.userName;
+          userSetCounter[key] = (userSetCounter[key] || 0) + 1;
+          return buildItemHtml(rec, userSetCounter[key]);
         }).join('');
       }
 
@@ -1371,21 +1605,9 @@
               <div class="past-date-header">${escapeHtml(formatDisplayDate(date))}（${grouped[date].length}${unit}）</div>
               <ul class="set-list">
                 ${grouped[date].map(rec => {
-                  userSetCounter[rec.userName] = (userSetCounter[rec.userName] || 0) + 1;
-                  const canDelete = rec.userName === userName;
-                  return `
-                    <li class="set-item">
-                      <div>
-                        <div class="set-main">
-                          ${detailScope === 'all' ? `<span class="user-chip">${escapeHtml(rec.userName)}</span>` : ''}
-                          <span class="set-num">${userSetCounter[rec.userName]}${unit}目</span>
-                          <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
-                        </div>
-                        ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
-                      </div>
-                      ${canDelete ? `<button class="delete-btn" data-id="${escapeHtml(rec.id)}">削除</button>` : ''}
-                    </li>
-                  `;
+                  const key = isMyLog(rec) ? '__me__' : rec.userName;
+                  userSetCounter[key] = (userSetCounter[key] || 0) + 1;
+                  return buildItemHtml(rec, userSetCounter[key]);
                 }).join('')}
               </ul>
             </div>
@@ -1394,15 +1616,51 @@
       }
 
       document.getElementById('detail-view').querySelectorAll('.delete-btn').forEach(btn => {
-        btn.addEventListener('click', () => removeLog(btn.dataset.id));
+        btn.addEventListener('click', () => removeLog(btn.dataset.id, btn.dataset.private === 'true'));
       });
+    }
+
+    // カレンダー用の種目プルダウン描画
+    function renderCalendarExerciseSelect() {
+      const selectEl = document.getElementById('cal-exercise-select');
+      const allEx = getAllExercises();
+      const targetVal = calSelectDraftValue || calFilterExerciseId;
+
+      let html = '<option value="">すべての種目を表示</option>';
+      PART_ORDER.forEach(partKey => {
+        const items = allEx.filter(e => e.part === partKey);
+        if (items.length === 0) return;
+        html += `<optgroup label="${escapeHtml(PART_LABELS[partKey])}">`;
+        items.forEach(ex => {
+          html += `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.name)}</option>`;
+        });
+        html += '</optgroup>';
+      });
+
+      selectEl.innerHTML = html;
+      if (targetVal && allEx.some(e => e.id === targetVal)) {
+        selectEl.value = targetVal;
+      } else {
+        selectEl.value = '';
+      }
     }
 
     // ③ カレンダー画面の描画
     function renderCalendarView() {
+      const allLogs = getCombinedLogs();
+      const allEx = getAllExercises();
+
+      // 種目プルダウンを更新
+      renderCalendarExerciseSelect();
+
+      // 絞り込み中種目の情報
+      const activeEx = calFilterExerciseId ? allEx.find(e => e.id === calFilterExerciseId) : null;
+      if (calFilterExerciseId && !activeEx) calFilterExerciseId = '';
+
+      // メンバー一覧
       const memberSet = new Set(groupMembers);
       if (userName) memberSet.add(userName);
-      allLogs.forEach(l => { if (l.userName) memberSet.add(l.userName); });
+      sharedLogs.forEach(l => { if (l.userName) memberSet.add(l.userName); });
       const members = Array.from(memberSet);
 
       const pillsEl = document.getElementById('cal-member-pills');
@@ -1426,29 +1684,72 @@
         });
       });
 
+      // 種目絞り込みステータスバー
+      const activeBar = document.getElementById('cal-ex-active-bar');
+      if (activeEx) {
+        const whoLabel = calFilterUser === 'me'
+          ? `自分（${userName || '未設定'}）`
+          : calFilterUser === 'all'
+            ? 'グループ全員'
+            : calFilterUser;
+        document.getElementById('cal-ex-active-text').textContent =
+          `表示中：${whoLabel} の「${activeEx.name}」実施日`;
+        activeBar.classList.remove('hidden');
+      } else {
+        activeBar.classList.add('hidden');
+      }
+
+      // メンバー＋種目で絞り込んだログ
       const filteredLogs = allLogs.filter(l => {
-        if (calFilterUser === 'all') return true;
-        if (calFilterUser === 'me') return l.userName === userName;
-        return l.userName === calFilterUser;
+        const userMatch =
+          calFilterUser === 'all' ? true :
+          calFilterUser === 'me' ? isMyLog(l) :
+          (!l.isPrivate && l.userName === calFilterUser);
+        if (!userMatch) return false;
+        if (activeEx) return l.exerciseId === activeEx.id;
+        return true;
       });
 
       const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
 
-      const statsTargetUser = calFilterUser === 'all' || calFilterUser === 'me' ? userName : calFilterUser;
-      const statsLogs = allLogs.filter(l => l.userName === statsTargetUser);
+      // 統計カード（種目絞り込み時はその種目の実施回数）
+      const statsIsMe = calFilterUser === 'all' || calFilterUser === 'me';
+      const statsLabelUser = statsIsMe ? (userName || '自分') : calFilterUser;
+      const statsLogs = allLogs.filter(l => {
+        const userMatch = statsIsMe ? isMyLog(l) : (!l.isPrivate && l.userName === calFilterUser);
+        if (!userMatch) return false;
+        if (activeEx) return l.exerciseId === activeEx.id;
+        return true;
+      });
+
       const monthDaysSet = new Set(statsLogs.filter(l => l.date.startsWith(monthPrefix)).map(l => l.date));
       const totalDaysSet = new Set(statsLogs.map(l => l.date));
 
-      document.getElementById('stat-month-label').textContent =
-        `${calMonth + 1}月のジム回数（${statsTargetUser || '自分'}）`;
+      if (activeEx) {
+        document.getElementById('stat-month-label').textContent = `${calMonth + 1}月の「${activeEx.name}」(${statsLabelUser})`;
+        document.getElementById('stat-total-label').textContent = `累計「${activeEx.name}」回数`;
+      } else {
+        document.getElementById('stat-month-label').textContent = `${calMonth + 1}月のジム回数（${statsLabelUser}）`;
+        document.getElementById('stat-total-label').textContent = '累計ジム回数';
+      }
       document.getElementById('stat-month-count').textContent = `${monthDaysSet.size}回`;
       document.getElementById('stat-total-count').textContent = `${totalDaysSet.size}回`;
 
+      // メンバー別の今月回数
       const rankingWrap = document.getElementById('member-ranking-wrap');
       if (members.length > 1) {
         rankingWrap.classList.remove('hidden');
         const counts = members.map(m => {
-          const days = new Set(allLogs.filter(l => l.userName === m && l.date.startsWith(monthPrefix)).map(l => l.date));
+          const days = new Set(
+            allLogs
+              .filter(l => {
+                const matchUser = m === userName ? isMyLog(l) : (!l.isPrivate && l.userName === m);
+                if (!matchUser || !l.date.startsWith(monthPrefix)) return false;
+                if (activeEx) return l.exerciseId === activeEx.id;
+                return true;
+              })
+              .map(l => l.date)
+          );
           return { name: m, count: days.size };
         }).sort((a, b) => b.count - a.count);
 
@@ -1461,6 +1762,7 @@
         rankingWrap.classList.add('hidden');
       }
 
+      // カレンダー生成
       document.getElementById('cal-month-label').textContent = `${calYear}年 ${calMonth + 1}月`;
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
@@ -1469,8 +1771,9 @@
       const dayMap = {};
       filteredLogs.forEach(l => {
         if (!l.date.startsWith(monthPrefix)) return;
-        if (!dayMap[l.date]) dayMap[l.date] = { me: false, other: false };
-        if (l.userName === userName) dayMap[l.date].me = true;
+        if (!dayMap[l.date]) dayMap[l.date] = { mePublic: false, mePrivate: false, other: false };
+        if (l.isPrivate) dayMap[l.date].mePrivate = true;
+        else if (l.userName === userName) dayMap[l.date].mePublic = true;
         else dayMap[l.date].other = true;
       });
 
@@ -1484,10 +1787,12 @@
         const info = dayMap[dateStr];
         const classes = ['cal-day'];
         if (dateStr === todayStr) classes.push('today');
+        if (activeEx && info) classes.push('hit');
         if (dateStr === calSelectedDate) classes.push('selected');
 
         let dotsHtml = '';
-        if (info?.me) dotsHtml += '<span class="cal-dot"></span>';
+        if (info?.mePublic) dotsHtml += '<span class="cal-dot"></span>';
+        if (info?.mePrivate) dotsHtml += '<span class="cal-dot private"></span>';
         if (info?.other) dotsHtml += '<span class="cal-dot other"></span>';
 
         cellsHtml += `
@@ -1506,8 +1811,76 @@
         });
       });
 
-      document.getElementById('selected-date-title').textContent =
-        `${formatDisplayDate(calSelectedDate)} のトレーニング内容`;
+      // 種目絞り込み時：実施日ごとのトレーニング内容一覧を表示
+      const exHistorySection = document.getElementById('cal-ex-history-section');
+      if (activeEx) {
+        exHistorySection.classList.remove('hidden');
+        const targetLabel = calFilterUser === 'me'
+          ? (userName || '自分')
+          : calFilterUser === 'all'
+            ? 'グループ全員'
+            : calFilterUser;
+        document.getElementById('cal-ex-history-title').textContent =
+          `「${activeEx.name}」の実施日と内容（${targetLabel}）`;
+
+        const exHistoryListEl = document.getElementById('cal-ex-history-list');
+        if (filteredLogs.length === 0) {
+          exHistoryListEl.innerHTML = '<p class="empty-msg">この種目の記録はまだありません</p>';
+        } else {
+          const byDate = {};
+          filteredLogs.forEach(l => {
+            if (!byDate[l.date]) byDate[l.date] = [];
+            byDate[l.date].push(l);
+          });
+          const sortedDates = Object.keys(byDate).sort((a, b) => (a < b ? 1 : -1));
+          const unit = getUnitLabel(activeEx);
+
+          exHistoryListEl.innerHTML = sortedDates.map(date => {
+            const logs = byDate[date];
+            const isSelected = date === calSelectedDate;
+            const userCounter = {};
+            return `
+              <div class="ex-history-card ${isSelected ? 'active-date' : ''}" data-jump-date="${date}">
+                <div class="ex-history-header">
+                  <span>📅 ${escapeHtml(formatDisplayDate(date))}</span>
+                  <span style="font-size: 0.78rem; color: var(--muted);">${logs.length}${unit}（タップでカレンダー移動）</span>
+                </div>
+                ${logs.map(rec => {
+                  const key = isMyLog(rec) ? '__me__' : rec.userName;
+                  userCounter[key] = (userCounter[key] || 0) + 1;
+                  const uName = rec.isPrivate ? (userName || '自分') : rec.userName;
+                  return `
+                    <div class="day-set-line">
+                      ${calFilterUser === 'all' ? `<span class="user-chip">${escapeHtml(uName)}</span>` : ''}
+                      <span>${userCounter[key]}${unit}目：<strong>${escapeHtml(formatSetValue(rec))}</strong></span>
+                      ${rec.isPrivate ? '<span class="private-badge">🔒 自分のみ</span>' : ''}
+                      ${rec.memo ? `<span style="color: var(--muted);">（${escapeHtml(rec.memo)}）</span>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          }).join('');
+
+          exHistoryListEl.querySelectorAll('.ex-history-card[data-jump-date]').forEach(card => {
+            card.addEventListener('click', () => {
+              const targetDate = card.dataset.jumpDate;
+              const [y, m] = targetDate.split('-').map(Number);
+              calYear = y;
+              calMonth = m - 1;
+              calSelectedDate = targetDate;
+              renderCalendarView();
+            });
+          });
+        }
+      } else {
+        exHistorySection.classList.add('hidden');
+      }
+
+      // 選択した日のトレーニング詳細
+      document.getElementById('selected-date-title').textContent = activeEx
+        ? `${formatDisplayDate(calSelectedDate)} の「${activeEx.name}」詳細`
+        : `${formatDisplayDate(calSelectedDate)} のトレーニング内容`;
 
       const dayLogs = filteredLogs.filter(l => l.date === calSelectedDate);
       const detailBox = document.getElementById('selected-date-details');
@@ -1517,10 +1890,11 @@
       } else {
         const byUser = {};
         dayLogs.forEach(l => {
-          if (!byUser[l.userName]) byUser[l.userName] = {};
+          const uName = l.isPrivate ? (userName || '自分') : l.userName;
+          if (!byUser[uName]) byUser[uName] = {};
           const exKey = l.exerciseName || l.exerciseId;
-          if (!byUser[l.userName][exKey]) byUser[l.userName][exKey] = [];
-          byUser[l.userName][exKey].push(l);
+          if (!byUser[uName][exKey]) byUser[uName][exKey] = [];
+          byUser[uName][exKey].push(l);
         });
 
         detailBox.innerHTML = Object.entries(byUser).map(([uName, exObj]) => {
@@ -1538,7 +1912,8 @@
                     <div class="day-ex-title">${escapeHtml(exName)}</div>
                     ${sets.map((s, idx) => `
                       <div class="day-set-line">
-                        ${idx + 1}${unit}目：<strong>${escapeHtml(formatSetValue(s))}</strong>
+                        <span>${idx + 1}${unit}目：<strong>${escapeHtml(formatSetValue(s))}</strong></span>
+                        ${s.isPrivate ? '<span class="private-badge">🔒 自分のみ</span>' : ''}
                         ${s.memo ? `<span style="color: var(--muted);">（${escapeHtml(s.memo)}）</span>` : ''}
                       </div>
                     `).join('')}
@@ -1608,6 +1983,10 @@
       });
     });
 
+    // 非公開チェック切り替え
+    document.getElementById('input-private').addEventListener('change', updatePrivateToggleUI);
+
+    // 記録を追加
     document.getElementById('add-set-btn').addEventListener('click', async () => {
       if (!currentExerciseId) return;
       if (!userName) {
@@ -1620,6 +1999,7 @@
       const primaryVal = document.getElementById('input-primary').value.trim();
       const secondaryVal = document.getElementById('input-secondary').value.trim();
       const memo = document.getElementById('input-memo').value.trim();
+      const isPrivate = document.getElementById('input-private').checked;
 
       let record;
       if (isTreadmill) {
@@ -1629,13 +2009,14 @@
           return;
         }
         record = {
-          id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          id: (isPrivate ? 'priv-' : 'log-') + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           date: getTodayStr(),
           exerciseId: ex.id,
           exerciseName: ex.name,
           part: ex.part,
           recordType: 'treadmill',
           userName,
+          isPrivate,
           speed: primaryVal,
           duration: secondaryVal,
           memo,
@@ -1648,13 +2029,14 @@
           return;
         }
         record = {
-          id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          id: (isPrivate ? 'priv-' : 'log-') + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           date: getTodayStr(),
           exerciseId: ex.id,
           exerciseName: ex.name,
           part: ex.part,
           recordType: 'weight',
           userName,
+          isPrivate,
           weight: primaryVal,
           reps: secondaryVal,
           memo,
@@ -1666,15 +2048,53 @@
       document.getElementById('input-memo').value = '';
 
       const btn = document.getElementById('add-set-btn');
-      const originalText = isTreadmill ? '＋ この記録を追加' : '＋ このセットを記録';
-      btn.textContent = '記録しました！';
+      btn.textContent = isPrivate ? '🔒 自分のみで記録しました！' : '記録しました！';
       btn.classList.add('saved');
       setTimeout(() => {
-        btn.textContent = originalText;
         btn.classList.remove('saved');
+        updatePrivateToggleUI();
       }, 900);
     });
 
+    // カレンダー種目選択イベント
+    document.getElementById('cal-exercise-select').addEventListener('change', (e) => {
+      calSelectDraftValue = e.target.value;
+    });
+
+    document.getElementById('cal-exercise-apply-btn').addEventListener('click', () => {
+      const selectedId = document.getElementById('cal-exercise-select').value;
+      calFilterExerciseId = selectedId;
+      calSelectDraftValue = selectedId;
+
+      if (selectedId) {
+        // 「グループ全員」のまま検索ボタンを押したときは、本人の記録が見やすいよう「自分」に切り替え
+        if (calFilterUser === 'all') {
+          calFilterUser = 'me';
+        }
+        // 直近の実施日があれば自動でその月・その日に合わせる
+        const matched = getCombinedLogs().filter(l => {
+          const userMatch = calFilterUser === 'me' ? isMyLog(l) : (!l.isPrivate && l.userName === calFilterUser);
+          return userMatch && l.exerciseId === selectedId;
+        });
+        if (matched.length > 0) {
+          const latestDate = matched[matched.length - 1].date;
+          const [y, m] = latestDate.split('-').map(Number);
+          calYear = y;
+          calMonth = m - 1;
+          calSelectedDate = latestDate;
+        }
+      }
+      renderCalendarView();
+    });
+
+    document.getElementById('cal-ex-clear-btn').addEventListener('click', () => {
+      calFilterExerciseId = '';
+      calSelectDraftValue = '';
+      document.getElementById('cal-exercise-select').value = '';
+      renderCalendarView();
+    });
+
+    // 種目追加モーダル
     const addModal = document.getElementById('add-modal');
     document.getElementById('open-add-modal').addEventListener('click', () => {
       if (currentPart !== 'all') document.getElementById('new-ex-part').value = currentPart;
