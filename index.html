@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>筋トレ フォーム＆記録メモ</title>
+  <title>筋トレ フォーム＆記録</title>
   <style>
     :root {
       --bg: #111827;
       --card: #1f2937;
-      --input-bg: #111827;
+      --sub-bg: #161e2e;
+      --input-bg: #0f172a;
       --border: #374151;
       --text: #f9fafb;
       --muted: #9ca3af;
@@ -24,12 +25,20 @@
       padding: 16px;
       line-height: 1.6;
     }
+    .container {
+      max-width: 720px;
+      margin: 0 auto 40px;
+    }
+    .hidden { display: none !important; }
+
+    /* ヘッダー・タブ */
     header {
       text-align: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     header h1 { font-size: 1.35rem; margin-bottom: 4px; }
     header p { font-size: 0.85rem; color: var(--muted); }
+
     .tabs {
       display: flex;
       gap: 8px;
@@ -56,21 +65,31 @@
       border-color: var(--accent);
       font-weight: bold;
     }
-    .grid {
+
+    /* 一覧画面のカード */
+    .exercise-grid {
       display: grid;
-      gap: 16px;
-      max-width: 720px;
-      margin: 0 auto 32px;
+      gap: 12px;
     }
-    .card {
+    .exercise-card {
       background: var(--card);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
-      border: 1px solid var(--border);
-    }
-    .card-header {
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .exercise-card:active {
+      transform: scale(0.99);
+      border-color: var(--accent);
+    }
+    .card-info { flex: 1; min-width: 0; }
+    .card-top {
+      display: flex;
       align-items: center;
       gap: 8px;
       margin-bottom: 6px;
@@ -84,44 +103,95 @@
       padding: 2px 10px;
       border-radius: 999px;
     }
-    .latest-record {
-      font-size: 0.8rem;
+    .today-badge {
+      font-size: 0.72rem;
       color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.12);
-      padding: 2px 10px;
+      background: rgba(16, 185, 129, 0.15);
+      padding: 2px 8px;
       border-radius: 999px;
     }
-    .latest-record.empty {
-      color: var(--muted);
-      background: rgba(156, 163, 175, 0.12);
+    .exercise-card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 4px;
     }
-    .card h2 { font-size: 1.15rem; margin-bottom: 10px; }
-    .card ul.points { padding-left: 18px; margin-bottom: 10px; }
-    .card ul.points li { margin-bottom: 4px; font-size: 0.92rem; }
-    .ng {
+    .card-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .arrow {
+      font-size: 1.3rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* 種目専用画面 */
+    .back-bar {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      padding: 8px 0 12px;
+      z-index: 10;
+      margin-bottom: 4px;
+    }
+    .back-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .detail-title-box {
+      margin-bottom: 16px;
+    }
+    .detail-title-box h2 {
+      font-size: 1.4rem;
+      margin-top: 6px;
+    }
+    .section-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .section-title {
+      font-size: 0.95rem;
+      color: #93c5fd;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .points-list {
+      padding-left: 18px;
+      margin-bottom: 10px;
+    }
+    .points-list li {
+      font-size: 0.94rem;
+      margin-bottom: 6px;
+    }
+    .ng-box {
       font-size: 0.85rem;
       color: var(--danger);
       background: rgba(248, 113, 113, 0.1);
       padding: 8px 10px;
       border-radius: 8px;
-      margin-bottom: 14px;
     }
-    /* 記録エリア */
-    .log-section {
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-    }
+
+    /* 1セット追加フォーム */
     .input-row {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 8px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
     }
     .field label {
       display: block;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       color: var(--muted);
-      margin-bottom: 2px;
+      margin-bottom: 4px;
     }
     .field input, .memo-input {
       width: 100%;
@@ -129,97 +199,171 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 10px;
+      padding: 10px 12px;
       font-size: 16px;
     }
-    .memo-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .save-btn {
+    .memo-input { margin-bottom: 12px; }
+    .add-set-btn {
+      width: 100%;
       background: var(--accent);
       color: #fff;
       border: none;
       border-radius: 8px;
-      padding: 8px 16px;
-      font-size: 0.9rem;
+      padding: 12px;
+      font-size: 1rem;
       font-weight: bold;
-      white-space: nowrap;
       cursor: pointer;
     }
-    .save-btn.saved {
+    .add-set-btn.saved {
       background: var(--success);
     }
-    details.history-box {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    details.history-box summary {
-      cursor: pointer;
-      user-select: none;
-      padding: 4px 0;
-    }
-    .history-list {
+
+    /* セット一覧・過去履歴 */
+    .set-list {
       list-style: none;
-      margin-top: 8px;
       display: grid;
-      gap: 6px;
+      gap: 8px;
     }
-    .history-item {
+    .set-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      background: var(--input-bg);
-      padding: 8px 10px;
-      border-radius: 8px;
+      gap: 10px;
+      background: var(--sub-bg);
       border: 1px solid var(--border);
-      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
     }
-    .history-meta {
-      font-size: 0.75rem;
+    .set-main {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .set-num {
+      font-size: 0.78rem;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.15);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+    .set-value {
+      font-size: 1.05rem;
+      font-weight: bold;
+    }
+    .set-memo {
+      font-size: 0.82rem;
       color: var(--muted);
-    }
-    .history-memo {
-      font-size: 0.8rem;
-      color: #d1d5db;
-      margin-top: 2px;
+      margin-top: 4px;
     }
     .delete-btn {
       background: transparent;
       color: var(--danger);
       border: 1px solid rgba(248, 113, 113, 0.4);
       border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 0.75rem;
+      padding: 5px 10px;
+      font-size: 0.78rem;
       cursor: pointer;
       flex-shrink: 0;
     }
-    .hidden { display: none; }
+    .empty-msg {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .past-day {
+      margin-bottom: 14px;
+    }
+    .past-day:last-child { margin-bottom: 0; }
+    .past-date-header {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #d1d5db;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>筋トレ フォーム＆記録メモ</h1>
-    <p>意識ポイントの確認とトレーニング記録</p>
-  </header>
+  <div class="container">
+    <!-- 一覧画面 -->
+    <div id="list-view">
+      <header>
+        <h1>筋トレ フォーム＆記録</h1>
+        <p>種目をタップして意識ポイント確認・1セットずつ記録</p>
+      </header>
 
-  <nav class="tabs">
-    <button class="tab-btn active" data-part="all">すべて</button>
-    <button class="tab-btn" data-part="chest">胸</button>
-    <button class="tab-btn" data-part="back">背中</button>
-    <button class="tab-btn" data-part="shoulder">肩</button>
-    <button class="tab-btn" data-part="leg">脚</button>
-    <button class="tab-btn" data-part="arm">腕</button>
-  </nav>
+      <nav class="tabs">
+        <button class="tab-btn active" data-part="all">すべて</button>
+        <button class="tab-btn" data-part="chest">胸</button>
+        <button class="tab-btn" data-part="back">背中</button>
+        <button class="tab-btn" data-part="shoulder">肩</button>
+        <button class="tab-btn" data-part="leg">脚</button>
+        <button class="tab-btn" data-part="arm">腕</button>
+      </nav>
 
-  <main class="grid" id="exercise-list"></main>
+      <main class="exercise-grid" id="exercise-list"></main>
+    </div>
+
+    <!-- 種目専用画面 -->
+    <div id="detail-view" class="hidden">
+      <div class="back-bar">
+        <button class="back-btn" id="back-btn">← 種目一覧に戻る</button>
+      </div>
+
+      <div class="detail-title-box">
+        <span class="badge" id="detail-badge"></span>
+        <h2 id="detail-name"></h2>
+      </div>
+
+      <!-- フォーム確認 -->
+      <section class="section-box">
+        <div class="section-title">意識すべきポイント</div>
+        <ul class="points-list" id="detail-points"></ul>
+        <div class="ng-box" id="detail-ng"></div>
+      </section>
+
+      <!-- 1セットずつ記録を追加 -->
+      <section class="section-box">
+        <div class="section-title">
+          <span>セットを追加</span>
+          <span id="today-date-label" style="font-size: 0.8rem; color: var(--muted);"></span>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="input-weight">重量 (kg)</label>
+            <input type="number" id="input-weight" step="0.5" min="0" inputmode="decimal" placeholder="空欄で自重">
+          </div>
+          <div class="field">
+            <label for="input-reps">回数 (回)</label>
+            <input type="number" id="input-reps" min="1" inputmode="numeric" placeholder="例: 10">
+          </div>
+        </div>
+        <input type="text" id="input-memo" class="memo-input" placeholder="メモ（任意：余裕あり、フォーム意識など）">
+        <button class="add-set-btn" id="add-set-btn">＋ このセットを記録</button>
+      </section>
+
+      <!-- 今日のセット一覧 -->
+      <section class="section-box">
+        <div class="section-title">
+          <span>今日の記録</span>
+          <span id="today-count" style="font-size: 0.8rem; color: #6ee7b7;">0セット</span>
+        </div>
+        <ul class="set-list" id="today-list"></ul>
+      </section>
+
+      <!-- 過去の履歴 -->
+      <section class="section-box">
+        <div class="section-title">過去の履歴</div>
+        <div id="past-history"></div>
+      </section>
+    </div>
+  </div>
 
   <script>
-    const STORAGE_KEY = 'workout_logs_v1';
+    const STORAGE_KEY = 'workout_logs_v2';
 
-    // 種目データ（新しい種目を増やしたいときはここに追加）
     const EXERCISES = [
       {
         id: 'bench-press',
@@ -343,6 +487,19 @@
       }
     ];
 
+    let allLogs = loadLogs();
+    let currentPart = 'all';
+    let currentExerciseId = null;
+
+    const listView = document.getElementById('list-view');
+    const detailView = document.getElementById('detail-view');
+    const listEl = document.getElementById('exercise-list');
+    const backBtn = document.getElementById('back-btn');
+    const weightInput = document.getElementById('input-weight');
+    const repsInput = document.getElementById('input-reps');
+    const memoInput = document.getElementById('input-memo');
+    const addSetBtn = document.getElementById('add-set-btn');
+
     function loadLogs() {
       try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
@@ -351,8 +508,16 @@
       }
     }
 
-    function saveLogs(logs) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    function saveLogs() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(allLogs));
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}/${m}/${day}`;
     }
 
     function escapeHtml(str) {
@@ -364,162 +529,228 @@
         .replace(/'/g, '&#39;');
     }
 
-    function formatDate(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}/${m}/${d}`;
-    }
-
-    function formatSummary(rec) {
+    function formatSetValue(rec) {
       const w = rec.weight ? `${rec.weight}kg` : '自重';
-      const r = rec.reps ? `${rec.reps}回` : '-';
-      const s = rec.sets ? `${rec.sets}セット` : '1セット';
-      return `${w} × ${r} × ${s}`;
+      return `${w} × ${rec.reps}回`;
     }
 
-    let allLogs = loadLogs();
-    const listEl = document.getElementById('exercise-list');
+    // 一覧画面の描画
+    function renderList() {
+      const today = getTodayStr();
+      const filtered = EXERCISES.filter(ex => currentPart === 'all' || ex.part === currentPart);
 
-    function updateCardLogs(card, exId) {
+      listEl.innerHTML = filtered.map(ex => {
+        const logs = allLogs[ex.id] || [];
+        const todayLogs = logs.filter(r => r.date === today);
+        let summaryText = 'まだ記録なし';
+
+        if (logs.length > 0) {
+          const latestDate = logs[logs.length - 1].date;
+          const latestDayLogs = logs.filter(r => r.date === latestDate);
+          const lastSet = latestDayLogs[latestDayLogs.length - 1];
+          const label = latestDate === today ? '今日' : latestDate.slice(5);
+          summaryText = `${label}：${formatSetValue(lastSet)}（全${latestDayLogs.length}セット）`;
+        }
+
+        return `
+          <article class="exercise-card" data-id="${ex.id}">
+            <div class="card-info">
+              <div class="card-top">
+                <span class="badge">${escapeHtml(ex.partLabel)}</span>
+                ${todayLogs.length > 0 ? `<span class="today-badge">今日 ${todayLogs.length}セット</span>` : ''}
+              </div>
+              <h2>${escapeHtml(ex.name)}</h2>
+              <div class="card-sub">${escapeHtml(summaryText)}</div>
+            </div>
+            <div class="arrow">›</div>
+          </article>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.exercise-card').forEach(card => {
+        card.addEventListener('click', () => {
+          location.hash = card.dataset.id;
+        });
+      });
+    }
+
+    // 種目専用画面のセット・履歴を描画
+    function renderDetailLogs(exId) {
+      const today = getTodayStr();
       const logs = allLogs[exId] || [];
-      const latestEl = card.querySelector('.latest-record');
-      const summaryEl = card.querySelector('.history-summary');
-      const historyListEl = card.querySelector('.history-list');
+      const todayLogs = logs.filter(r => r.date === today);
+      const pastLogs = logs.filter(r => r.date !== today);
 
-      if (logs.length > 0) {
-        const latest = logs[0];
-        latestEl.textContent = `前回: ${formatSummary(latest)}`;
-        latestEl.classList.remove('empty');
+      document.getElementById('today-date-label').textContent = today;
+      document.getElementById('today-count').textContent = `${todayLogs.length}セット`;
+
+      const todayListEl = document.getElementById('today-list');
+      if (todayLogs.length === 0) {
+        todayListEl.innerHTML = '<li class="empty-msg">まだ今日の記録はありません</li>';
       } else {
-        latestEl.textContent = '記録なし';
-        latestEl.classList.add('empty');
+        todayListEl.innerHTML = todayLogs.map((rec, idx) => `
+          <li class="set-item">
+            <div>
+              <div class="set-main">
+                <span class="set-num">${idx + 1}セット目</span>
+                <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
+              </div>
+              ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
+            </div>
+            <button class="delete-btn" data-id="${rec.id}">削除</button>
+          </li>
+        `).join('');
       }
 
-      summaryEl.textContent = `履歴を見る（${logs.length}件）`;
+      // 過去履歴を日付ごとにまとめる（新しい日付順）
+      const pastEl = document.getElementById('past-history');
+      if (pastLogs.length === 0) {
+        pastEl.innerHTML = '<p class="empty-msg">過去の記録はまだありません</p>';
+      } else {
+        const grouped = {};
+        pastLogs.forEach(rec => {
+          if (!grouped[rec.date]) grouped[rec.date] = [];
+          grouped[rec.date].push(rec);
+        });
+        const sortedDates = Object.keys(grouped).sort((a, b) => (a < b ? 1 : -1));
 
-      if (logs.length === 0) {
-        historyListEl.innerHTML = '<li class="history-meta">まだ記録がありません</li>';
-        return;
-      }
-
-      historyListEl.innerHTML = logs.map(rec => `
-        <li class="history-item">
-          <div>
-            <div><strong>${escapeHtml(formatSummary(rec))}</strong></div>
-            <div class="history-meta">${escapeHtml(rec.date)}</div>
-            ${rec.memo ? `<div class="history-memo">${escapeHtml(rec.memo)}</div>` : ''}
+        pastEl.innerHTML = sortedDates.map(date => `
+          <div class="past-day">
+            <div class="past-date-header">${escapeHtml(date)}（${grouped[date].length}セット）</div>
+            <ul class="set-list">
+              ${grouped[date].map((rec, idx) => `
+                <li class="set-item">
+                  <div>
+                    <div class="set-main">
+                      <span class="set-num">${idx + 1}セット目</span>
+                      <span class="set-value">${escapeHtml(formatSetValue(rec))}</span>
+                    </div>
+                    ${rec.memo ? `<div class="set-memo">${escapeHtml(rec.memo)}</div>` : ''}
+                  </div>
+                  <button class="delete-btn" data-id="${rec.id}">削除</button>
+                </li>
+              `).join('')}
+            </ul>
           </div>
-          <button class="delete-btn" data-id="${rec.id}">削除</button>
-        </li>
-      `).join('');
+        `).join('');
+      }
 
-      historyListEl.querySelectorAll('.delete-btn').forEach(btn => {
+      // 削除ボタンの動作
+      detailView.querySelectorAll('.delete-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const targetId = Number(btn.dataset.id);
           allLogs[exId] = (allLogs[exId] || []).filter(item => item.id !== targetId);
-          saveLogs(allLogs);
-          updateCardLogs(card, exId);
+          saveLogs();
+          renderDetailLogs(exId);
         });
       });
     }
 
-    EXERCISES.forEach(ex => {
-      const card = document.createElement('article');
-      card.className = 'card';
-      card.dataset.part = ex.part;
+    // 種目専用画面を開く
+    function openDetail(exId) {
+      const ex = EXERCISES.find(e => e.id === exId);
+      if (!ex) {
+        showList();
+        return;
+      }
+      currentExerciseId = exId;
 
-      const pointsHtml = ex.points.map(p => `<li>${escapeHtml(p)}</li>`).join('');
-      const last = (allLogs[ex.id] || [])[0];
+      document.getElementById('detail-badge').textContent = ex.partLabel;
+      document.getElementById('detail-name').textContent = ex.name;
+      document.getElementById('detail-points').innerHTML =
+        ex.points.map(p => `<li>${escapeHtml(p)}</li>`).join('');
+      document.getElementById('detail-ng').textContent = `NG：${ex.ng}`;
 
-      card.innerHTML = `
-        <div class="card-header">
-          <span class="badge">${escapeHtml(ex.partLabel)}</span>
-          <span class="latest-record empty">記録なし</span>
-        </div>
-        <h2>${escapeHtml(ex.name)}</h2>
-        <ul class="points">${pointsHtml}</ul>
-        <div class="ng">NG：${escapeHtml(ex.ng)}</div>
+      // 直近の記録があれば重量・回数を初期値として入力欄に入れておく
+      const logs = allLogs[exId] || [];
+      const last = logs[logs.length - 1];
+      weightInput.value = last ? last.weight : '';
+      repsInput.value = last ? last.reps : '';
+      memoInput.value = '';
 
-        <div class="log-section">
-          <div class="input-row">
-            <div class="field">
-              <label>重量 (kg)</label>
-              <input type="number" step="0.5" min="0" inputmode="decimal" class="input-weight" placeholder="例: 60" value="${last ? escapeHtml(last.weight) : ''}">
-            </div>
-            <div class="field">
-              <label>回数 (回)</label>
-              <input type="number" min="1" inputmode="numeric" class="input-reps" placeholder="例: 10" value="${last ? escapeHtml(last.reps) : ''}">
-            </div>
-            <div class="field">
-              <label>セット数</label>
-              <input type="number" min="1" inputmode="numeric" class="input-sets" placeholder="例: 3" value="${last ? escapeHtml(last.sets) : '3'}">
-            </div>
-          </div>
-          <div class="memo-row">
-            <input type="text" class="memo-input" placeholder="メモ（次回+2.5kg、フォーム◎など）">
-            <button class="save-btn">記録</button>
-          </div>
-          <details class="history-box">
-            <summary class="history-summary">履歴を見る（0件）</summary>
-            <ul class="history-list"></ul>
-          </details>
-        </div>
-      `;
+      renderDetailLogs(exId);
 
-      const saveBtn = card.querySelector('.save-btn');
-      saveBtn.addEventListener('click', () => {
-        const weight = card.querySelector('.input-weight').value.trim();
-        const reps = card.querySelector('.input-reps').value.trim();
-        const sets = card.querySelector('.input-sets').value.trim() || '1';
-        const memoInput = card.querySelector('.input-memo');
-        const memo = memoInput.value.trim();
+      listView.classList.add('hidden');
+      detailView.classList.remove('hidden');
+      window.scrollTo(0, 0);
+    }
 
-        if (!reps) {
-          alert('回数を入力してください');
-          return;
-        }
+    // 一覧画面に戻る
+    function showList() {
+      currentExerciseId = null;
+      detailView.classList.add('hidden');
+      listView.classList.remove('hidden');
+      renderList();
+    }
 
-        const record = {
-          id: Date.now(),
-          date: formatDate(new Date()),
-          weight,
-          reps,
-          sets,
-          memo
-        };
+    // URLハッシュの変化に応じて画面を切り替え（スマホの戻るボタン対応）
+    function handleRoute() {
+      const hashId = location.hash.replace('#', '');
+      if (hashId && EXERCISES.some(e => e.id === hashId)) {
+        openDetail(hashId);
+      } else {
+        showList();
+      }
+    }
 
-        if (!allLogs[ex.id]) allLogs[ex.id] = [];
-        allLogs[ex.id].unshift(record);
-        saveLogs(allLogs);
+    window.addEventListener('hashchange', handleRoute);
 
-        memoInput.value = '';
-        updateCardLogs(card, ex.id);
+    backBtn.addEventListener('click', () => {
+      if (location.hash) {
+        history.back();
+      } else {
+        showList();
+      }
+    });
 
-        saveBtn.textContent = '保存済';
-        saveBtn.classList.add('saved');
-        setTimeout(() => {
-          saveBtn.textContent = '記録';
-          saveBtn.classList.remove('saved');
-        }, 1200);
+    // セット記録を追加
+    addSetBtn.addEventListener('click', () => {
+      if (!currentExerciseId) return;
+
+      const weight = weightInput.value.trim();
+      const reps = repsInput.value.trim();
+      const memo = memoInput.value.trim();
+
+      if (!reps) {
+        alert('回数を入力してください');
+        repsInput.focus();
+        return;
+      }
+
+      if (!allLogs[currentExerciseId]) allLogs[currentExerciseId] = [];
+      allLogs[currentExerciseId].push({
+        id: Date.now(),
+        date: getTodayStr(),
+        weight,
+        reps,
+        memo
       });
+      saveLogs();
 
-      updateCardLogs(card, ex.id);
-      listEl.appendChild(card);
+      // 次のセットをすぐ打てるように重量・回数は残し、メモだけクリア
+      memoInput.value = '';
+      renderDetailLogs(currentExerciseId);
+
+      addSetBtn.textContent = '記録しました！';
+      addSetBtn.classList.add('saved');
+      setTimeout(() => {
+        addSetBtn.textContent = '＋ このセットを記録';
+        addSetBtn.classList.remove('saved');
+      }, 900);
     });
 
     // 部位タブ切り替え
-    const tabBtns = document.querySelectorAll('.tab-btn');
-    tabBtns.forEach(btn => {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        tabBtns.forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        const part = btn.dataset.part;
-        document.querySelectorAll('.card').forEach(card => {
-          card.classList.toggle('hidden', part !== 'all' && card.dataset.part !== part);
-        });
+        currentPart = btn.dataset.part;
+        renderList();
       });
     });
+
+    // 初期表示
+    handleRoute();
   </script>
 </body>
 </html>
