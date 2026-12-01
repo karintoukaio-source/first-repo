@@ -549,6 +549,15 @@
       font-size: 0.72rem;
       cursor: pointer;
     }
+    .remove-member-btn {
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
     .cal-header {
       display: flex;
       justify-content: space-between;
@@ -1055,7 +1064,7 @@
           <span id="joined-group-count" style="font-size: 0.8rem; color: #6ee7b7;">0件</span>
         </div>
         <p style="font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;">
-          各グループごとに自分の名前を変更できます。他のメンバーの「✏️ 呼び名」を押すと、<strong>自分の画面上だけ</strong>相手の表示名を変更できます。
+          各グループごとに自分の名前を変更できます。他のメンバーの「✏️ 呼び名」で<strong>自分だけに見える名前</strong>を変更でき、「×」で抜け残ったメンバーを一覧から外せます。
         </p>
         <div id="joined-groups-list"></div>
       </section>
@@ -1190,7 +1199,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot
+      getFirestore, collection, doc, setDoc, getDoc, getDocs, deleteDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const FIREBASE_CONFIG = {
@@ -1288,10 +1297,10 @@
     // ===== アプリの状態 =====
     let myUserId = loadOrCreateUserId();
     let userName = localStorage.getItem(STORAGE_KEYS.userName) || '';
-    let myGroupNames = loadJson(STORAGE_KEYS.myGroupNames, {});     // { [groupId]: "そのグループでの自分の名前" }
-    let memberAliases = loadJson(STORAGE_KEYS.memberAliases, {});   // { [memberKey]: "自分視点での相手の呼び名" }
+    let myGroupNames = loadJson(STORAGE_KEYS.myGroupNames, {});
+    let memberAliases = loadJson(STORAGE_KEYS.memberAliases, {});
     let joinedGroupIds = loadJoinedGroupIds();
-    let groupStates = {};  // { [gId]: { id, name, password, members: [{key, userId, name}], membersMap: {key: name}, customExercises: [], logs: [] } }
+    let groupStates = {};
     let groupUnsubs = {};
 
     let localLogs = [];
@@ -1310,16 +1319,16 @@
     let calMonth = now.getMonth();
     let calSelectedDate = getTodayStr();
     let calSelectedGroupId = '__all__';
-    let calFilterMemberKey = 'all';  // 'all' | 'me' | memberKey
-    let calFilterMode = 'all';       // 'all' | 'part' | 'exercise'
-    let calFilterPart = '';          // 'chest' 等
-    let calFilterExerciseId = '';    // 種目ID
+    let calFilterMemberKey = 'all';
+    let calFilterMode = 'all';
+    let calFilterPart = '';
+    let calFilterExerciseId = '';
     let calSelectDraftValue = '';
-    let calChartMemberKey = 'me';    // 'me' | memberKey
-    let calChartMetric = 'auto';     // 'auto' | 'maxWeight' | 'volume' | 'maxReps' | 'duration' | 'maxSpeed'
+    let calChartMemberKey = 'me';
+    let calChartMetric = 'auto';
 
     let pendingInvite = null;
-    let editingAliasTarget = null; // { memberKey, originalName }
+    let editingAliasTarget = null;
 
     // ===== 初期読み込み・ユーティリティ =====
     function loadJson(key, fallback) {
@@ -1422,7 +1431,6 @@
       return `${location.origin + location.pathname}?group=${encodeURIComponent(code)}`;
     }
 
-    // グループごとの自分の表示名（未設定なら基本のユーザー名）
     function getMyNameInGroup(gId) {
       if (gId && myGroupNames[gId] && myGroupNames[gId].trim()) {
         return myGroupNames[gId].trim();
@@ -1437,7 +1445,6 @@
       return s;
     }
 
-    // ログが自分のものか判定（旧データ互換あり）
     function isMyLog(rec) {
       if (!rec) return false;
       if (rec.isPrivate) return true;
@@ -1445,19 +1452,16 @@
       return getMyKnownNamesSet().has(rec.userName);
     }
 
-    // ログからメンバー識別キーを取得（自分は常に myUserId に正規化）
     function getLogMemberKey(rec) {
       if (isMyLog(rec)) return myUserId;
       if (rec.userId) return rec.userId;
       return 'name:' + (rec.userName || '不明');
     }
 
-    // メンバー識別キーが自分かどうか
     function isMeKey(memberKey) {
       return memberKey === myUserId || memberKey === 'me';
     }
 
-    // メンバー識別キーの表示名を取得（個人視点の別名 memberAliases を最優先）
     function getMemberDisplayName(memberKey, fallbackName = '', contextGroupId = null) {
       if (isMeKey(memberKey)) {
         if (contextGroupId && contextGroupId !== '__all__' && contextGroupId !== '__personal__') {
@@ -1468,19 +1472,6 @@
       if (memberAliases[memberKey] && memberAliases[memberKey].trim()) {
         return memberAliases[memberKey].trim();
       }
-      if (contextGroupId && groupStates[contextGroupId]?.membersMap?.[memberKey]) {
-        return groupStates[contextGroupId].membersMap[memberKey];
-      }
-      for (const gId of joinedGroupIds) {
-        if (groupStates[gId]?.membersMap?.[memberKey]) {
-          return groupStates[gId].membersMap[memberKey];
-        }
-      }
-      return fallbackName || 'メンバー';
-    }
-
-    // 相手の元の登録名を取得（別名編集モーダル用）
-    function getMemberOriginalName(memberKey, fallbackName = '', contextGroupId = null) {
       if (contextGroupId && groupStates[contextGroupId]?.membersMap?.[memberKey]) {
         return groupStates[contextGroupId].membersMap[memberKey];
       }
@@ -1547,15 +1538,30 @@
       delete groupStates[gId];
     }
 
+    // 自分のメンバー情報を新形式(myUserId)で登録し、旧形式の重複ドキュメントがあれば自動掃除
     async function registerMyMemberDoc(gId) {
       if (!isFirebaseConfigured || !gId) return;
       const myName = getMyNameInGroup(gId);
       if (!myName) return;
+
       await setDoc(doc(db, 'groups', gId, 'members', myUserId), {
         userId: myUserId,
         name: myName,
         updatedAt: Date.now()
       }, { merge: true });
+
+      try {
+        const myKnown = getMyKnownNamesSet();
+        const memSnap = await getDocs(collection(db, 'groups', gId, 'members'));
+        const cleanupPromises = [];
+        memSnap.docs.forEach(d => {
+          const md = d.data() || {};
+          if (d.id !== myUserId && !md.userId && myKnown.has(md.name)) {
+            cleanupPromises.push(deleteDoc(doc(db, 'groups', gId, 'members', d.id)));
+          }
+        });
+        if (cleanupPromises.length > 0) await Promise.all(cleanupPromises);
+      } catch {}
     }
 
     async function subscribeGroup(gId) {
@@ -1603,17 +1609,23 @@
           s.docs.forEach(d => {
             const md = d.data();
             if (!md || !md.name) return;
-            // 旧形式（userIdなし）で自分と同じ名前のドキュメントは重複を避けるため自分として扱う
-            const isSelfDoc = md.userId === myUserId || (!md.userId && myKnown.has(md.name));
+            const isSelfDoc = d.id === myUserId || md.userId === myUserId || (!md.userId && myKnown.has(md.name));
             const key = isSelfDoc ? myUserId : (md.userId ? md.userId : 'name:' + md.name);
             const existing = mMap.get(key);
-            if (!existing || (md.updatedAt || 0) >= (existing.updatedAt || 0)) {
+            if (!existing) {
               mMap.set(key, {
                 key,
                 userId: isSelfDoc ? myUserId : (md.userId || null),
                 name: isSelfDoc ? getMyNameInGroup(gId) : md.name,
-                updatedAt: md.updatedAt || 0
+                updatedAt: md.updatedAt || 0,
+                docIds: [d.id]
               });
+            } else {
+              existing.docIds.push(d.id);
+              if ((md.updatedAt || 0) >= existing.updatedAt) {
+                existing.name = isSelfDoc ? getMyNameInGroup(gId) : md.name;
+                existing.updatedAt = md.updatedAt || 0;
+              }
             }
           });
 
@@ -1686,7 +1698,6 @@
       }
 
       if (isFirebaseConfigured && joinedGroupIds.length > 0) {
-        // 各グループには「そのグループ用に設定した自分の名前」で保存
         await Promise.all(
           joinedGroupIds.map(gId => {
             const groupRec = {
@@ -2096,7 +2107,6 @@
       document.getElementById('cal-part-filter-area').classList.toggle('hidden', calFilterMode !== 'part');
       document.getElementById('cal-ex-filter-area').classList.toggle('hidden', calFilterMode !== 'exercise');
 
-      // 部位ピル
       const partPillsEl = document.getElementById('cal-part-pills');
       partPillsEl.innerHTML = PART_ORDER.map(pKey => `
         <button type="button" class="pill-btn ${calFilterPart === pKey ? 'active' : ''}" data-part="${pKey}">
@@ -2112,7 +2122,6 @@
         });
       });
 
-      // 種目プルダウン
       const selectEl = document.getElementById('cal-exercise-select');
       const allEx = getAllExercises();
       const targetVal = calSelectDraftValue || calFilterExerciseId;
@@ -2132,7 +2141,7 @@
       selectEl.value = (targetVal && allEx.some(e => e.id === targetVal)) ? targetVal : '';
     }
 
-    // 指定した種目の全期間推移グラフを描画（SVG）
+    // 種目別の全期間推移グラフ（SVG）
     function renderExerciseChart(activeEx, scopeLogs, membersList) {
       const sectionEl = document.getElementById('cal-chart-section');
       if (!activeEx || calFilterMode !== 'exercise') {
@@ -2141,7 +2150,6 @@
       }
       sectionEl.classList.remove('hidden');
 
-      // カレンダーで特定の人が選ばれていればそれに連動、グループ全員ならグラフ内の選択を使う
       let targetKey = calFilterMemberKey === 'all' ? calChartMemberKey : calFilterMemberKey;
       if (targetKey === 'me') targetKey = myUserId;
       const validKeys = new Set(membersList.map(m => m.key));
@@ -2152,7 +2160,6 @@
         ? calSelectedGroupId : null;
       const targetName = getMemberDisplayName(targetKey, '', contextGroupId);
 
-      // グループ全員表示中はグラフ内でメンバー切り替えピルを表示
       const chartMemberRow = document.getElementById('cal-chart-member-row');
       if (calSelectedGroupId !== '__personal__' && membersList.length > 1) {
         chartMemberRow.classList.remove('hidden');
@@ -2175,7 +2182,6 @@
         chartMemberRow.classList.add('hidden');
       }
 
-      // 対象メンバーの該当種目ログ（全期間）
       const targetLogs = scopeLogs.filter(l => {
         if (l.exerciseId !== activeEx.id) return false;
         if (targetKey === myUserId) return isMyLog(l);
@@ -2185,7 +2191,6 @@
       const isTreadmill = isTreadmillExercise(activeEx);
       const hasAnyWeight = !isTreadmill && targetLogs.some(l => parseFloat(l.weight) > 0);
 
-      // 利用可能な指標リスト
       const metricOptions = isTreadmill
         ? [
             { key: 'duration', label: '合計時間(分)', unit: '分' },
@@ -2205,7 +2210,6 @@
       document.getElementById('cal-chart-title').textContent =
         `📈「${activeEx.name}」の推移（${targetName}）`;
 
-      // 指標切り替えピル
       const metricPillsEl = document.getElementById('cal-chart-metric-pills');
       metricPillsEl.innerHTML = metricOptions.map(m => `
         <button type="button" class="pill-btn ${calChartMetric === m.key ? 'active' : ''}" data-metric="${m.key}">
@@ -2231,7 +2235,6 @@
       }
       hintEl.classList.remove('hidden');
 
-      // 日付ごとに集計（全期間を昇順）
       const byDate = {};
       targetLogs.forEach(l => {
         if (!byDate[l.date]) byDate[l.date] = [];
@@ -2257,7 +2260,6 @@
         return { date, val, count: sets.length };
       });
 
-      // サマリー数値
       const maxVal = Math.max(...points.map(p => p.val));
       const firstVal = points[0].val;
       const latestVal = points[points.length - 1].val;
@@ -2279,7 +2281,6 @@
         </div>
       `;
 
-      // SVG描画計算
       const padL = 44;
       const padR = 26;
       const padT = 26;
@@ -2304,7 +2305,6 @@
         return { ...p, x, y };
       });
 
-      // 横グリッド線（4本）
       let gridHtml = '';
       for (let i = 0; i <= 3; i++) {
         const ratio = i / 3;
@@ -2348,7 +2348,6 @@
         </svg>
       `;
 
-      // 右端（最新の記録）が見える位置へスクロール
       wrapEl.scrollLeft = wrapEl.scrollWidth;
 
       wrapEl.querySelectorAll('.chart-point-node').forEach(node => {
@@ -2398,7 +2397,7 @@
         ? allEx.find(e => e.id === calFilterExerciseId) : null;
       const activePart = (calFilterMode === 'part' && calFilterPart) ? calFilterPart : '';
 
-      // 選択中グループのメンバー一覧を作成
+      // 現在所属しているメンバーのみを一覧化（脱退した人を過去ログから復活させない）
       const memberMap = new Map();
       memberMap.set(myUserId, {
         key: myUserId,
@@ -2416,15 +2415,6 @@
             });
           }
         });
-        st.logs.forEach(l => {
-          const k = getLogMemberKey(l);
-          if (k !== myUserId && !memberMap.has(k)) {
-            memberMap.set(k, {
-              key: k,
-              displayName: getMemberDisplayName(k, l.userName, contextGroupId)
-            });
-          }
-        });
       };
 
       if (calSelectedGroupId === '__all__') {
@@ -2433,6 +2423,10 @@
         collectFromGroup(calSelectedGroupId);
       }
       const membersList = Array.from(memberMap.values());
+      const activeMemberKeys = new Set(membersList.map(m => m.key));
+
+      // 現在所属中のメンバーのログだけを対象にする
+      const activeScopeLogs = scopeLogs.filter(l => isMyLog(l) || activeMemberKeys.has(getLogMemberKey(l)));
 
       // メンバー選択ピル
       const memberSection = document.getElementById('cal-member-section');
@@ -2467,7 +2461,6 @@
         });
       }
 
-      // 絞り込み中ステータスバー
       const activeBar = document.getElementById('cal-ex-active-bar');
       const whoLabel = calFilterMemberKey === 'me'
         ? `自分（${getMemberDisplayName(myUserId, userName, contextGroupId)}）`
@@ -2485,14 +2478,13 @@
         activeBar.classList.add('hidden');
       }
 
-      // フィルター適用ログ
       const matchesPartOrEx = (l) => {
         if (activeEx) return l.exerciseId === activeEx.id;
         if (activePart) return l.part === activePart;
         return true;
       };
 
-      const filteredLogs = scopeLogs.filter(l => {
+      const filteredLogs = activeScopeLogs.filter(l => {
         const userMatch =
           calFilterMemberKey === 'all' ? true :
           calFilterMemberKey === 'me' ? isMyLog(l) :
@@ -2502,11 +2494,10 @@
 
       const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
 
-      // 統計カード
       const statsIsMe = calFilterMemberKey === 'all' || calFilterMemberKey === 'me';
       const statsTargetKey = statsIsMe ? myUserId : calFilterMemberKey;
       const statsLabelUser = getMemberDisplayName(statsTargetKey, '', contextGroupId);
-      const statsLogs = scopeLogs.filter(l => {
+      const statsLogs = activeScopeLogs.filter(l => {
         const userMatch = statsIsMe ? isMyLog(l) : (!l.isPrivate && getLogMemberKey(l) === statsTargetKey);
         return userMatch && matchesPartOrEx(l);
       });
@@ -2525,13 +2516,12 @@
       document.getElementById('stat-month-count').textContent = `${monthDaysSet.size}回`;
       document.getElementById('stat-total-count').textContent = `${totalDaysSet.size}回`;
 
-      // メンバー別回数
       const rankingWrap = document.getElementById('member-ranking-wrap');
       if (calSelectedGroupId !== '__personal__' && membersList.length > 1) {
         rankingWrap.classList.remove('hidden');
         const counts = membersList.map(m => {
           const days = new Set(
-            scopeLogs
+            activeScopeLogs
               .filter(l => {
                 const matchUser = m.key === myUserId ? isMyLog(l) : (!l.isPrivate && getLogMemberKey(l) === m.key);
                 return matchUser && l.date.startsWith(monthPrefix) && matchesPartOrEx(l);
@@ -2548,7 +2538,6 @@
         rankingWrap.classList.add('hidden');
       }
 
-      // カレンダー描画
       document.getElementById('cal-month-label').textContent = `${calYear}年 ${calMonth + 1}月`;
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
@@ -2596,10 +2585,8 @@
         });
       });
 
-      // 種目別グラフを描画
-      renderExerciseChart(activeEx, scopeLogs, membersList);
+      renderExerciseChart(activeEx, activeScopeLogs, membersList);
 
-      // 部位・種目絞り込み時：実施日一覧を表示
       const exHistorySection = document.getElementById('cal-ex-history-section');
       if (isFiltered) {
         exHistorySection.classList.remove('hidden');
@@ -2662,7 +2649,6 @@
         exHistorySection.classList.add('hidden');
       }
 
-      // 選択した日のトレーニング詳細
       document.getElementById('selected-date-title').textContent = isFiltered
         ? `${formatDisplayDate(calSelectedDate)} の${scopeTitleWord}詳細`
         : `${formatDisplayDate(calSelectedDate)} のトレーニング内容`;
@@ -2713,7 +2699,7 @@
       }
     }
 
-    // ④ グループ管理画面の描画（グループ別自分の名前・相手の呼び名変更に対応）
+    // ④ グループ管理画面の描画
     function renderGroupView() {
       document.getElementById('settings-username').value = userName;
       document.getElementById('joined-group-count').textContent = `${joinedGroupIds.length}件`;
@@ -2739,7 +2725,6 @@
               <span class="status-pill synced">同期中</span>
             </div>
 
-            <!-- このグループでの自分の表示名 -->
             <div style="font-size: 0.76rem; color: var(--muted);">このグループでの自分の名前（未入力なら「${escapeHtml(userName || '未設定')}」）</div>
             <div class="my-group-name-row">
               <input type="text" class="group-myname-input" data-gid="${escapeHtml(gId)}" value="${escapeHtml(myCurrentNameInGroup)}" placeholder="${escapeHtml(userName || '自分の名前')}">
@@ -2773,6 +2758,7 @@
                       <div class="member-stat-chip">
                         <span>👤 ${escapeHtml(disp)}</span>
                         <button type="button" class="alias-edit-btn" data-mkey="${escapeHtml(m.key)}" data-orig="${escapeHtml(m.name)}" data-gid="${escapeHtml(gId)}">✏️ 呼び名</button>
+                        <button type="button" class="remove-member-btn" data-mkey="${escapeHtml(m.key)}" data-gid="${escapeHtml(gId)}" title="メンバーから外す">×</button>
                       </div>
                     `;
                   }).join('')
@@ -2793,11 +2779,8 @@
           const gId = btn.dataset.gid;
           const input = listEl.querySelector(`.group-myname-input[data-gid="${CSS.escape(gId)}"]`);
           const val = input.value.trim();
-          if (val) {
-            myGroupNames[gId] = val;
-          } else {
-            delete myGroupNames[gId];
-          }
+          if (val) myGroupNames[gId] = val;
+          else delete myGroupNames[gId];
           saveMyGroupNames();
           await registerMyMemberDoc(gId);
           renderAll();
@@ -2805,7 +2788,7 @@
         });
       });
 
-      // 相手の呼び名（個人視点のみ）編集モーダルを開く
+      // 相手の呼び名編集
       listEl.querySelectorAll('.alias-edit-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const mKey = btn.dataset.mkey;
@@ -2819,7 +2802,32 @@
         });
       });
 
-      // 招待コピーボタン
+      // すでに抜け残っているメンバーを手動で外すボタン
+      listEl.querySelectorAll('.remove-member-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const gId = btn.dataset.gid;
+          const mKey = btn.dataset.mkey;
+          const g = groupStates[gId];
+          if (!g) return;
+          const target = g.members.find(m => m.key === mKey);
+          if (!target) return;
+          const dispName = getMemberDisplayName(target.key, target.name, gId);
+
+          if (!confirm(`「${dispName}」さんをこのグループのメンバー一覧から外しますか？`)) return;
+          try {
+            if (isFirebaseConfigured && target.docIds && target.docIds.length > 0) {
+              await Promise.all(
+                target.docIds.map(docId => deleteDoc(doc(db, 'groups', gId, 'members', docId)))
+              );
+            }
+          } catch (err) {
+            console.error('メンバー削除エラー:', err);
+            alert('メンバーの削除に失敗しました。');
+          }
+        });
+      });
+
+      // 招待コピー
       listEl.querySelectorAll('.copy-group-invite-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const gId = btn.dataset.gid;
@@ -2842,14 +2850,56 @@
         });
       });
 
-      // グループ脱退ボタン
+      // グループ脱退（Firebaseのmembersからも確実に削除）
       listEl.querySelectorAll('.leave-one-group-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const gId = btn.dataset.gid;
           const g = groupStates[gId];
-          if (!confirm(`「${g ? g.name : gId}」から抜けますか？（グループ上の過去記録自体は残ります）`)) return;
+          if (!confirm(`「${g ? g.name : gId}」から抜けますか？\n（他のメンバーの画面からもあなたが外れます）`)) return;
+
+          const alsoDeleteLogs = confirm(
+            'このグループに共有した自分の過去記録もグループから削除しますか？\n\n・OK：このグループから自分の記録も削除して抜ける\n・キャンセル：記録は残してメンバー一覧からだけ抜ける'
+          );
+
+          btn.disabled = true;
+          btn.textContent = '脱退処理中...';
+
+          try {
+            if (isFirebaseConfigured) {
+              const myKnown = getMyKnownNamesSet();
+
+              // 1. Firestore の members から自分のドキュメントをすべて削除
+              const memSnap = await getDocs(collection(db, 'groups', gId, 'members'));
+              const delMemPromises = [];
+              memSnap.docs.forEach(d => {
+                const md = d.data() || {};
+                if (d.id === myUserId || md.userId === myUserId || (!md.userId && myKnown.has(md.name))) {
+                  delMemPromises.push(deleteDoc(doc(db, 'groups', gId, 'members', d.id)));
+                }
+              });
+              await Promise.all(delMemPromises);
+
+              // 2. 選択された場合はこのグループ内の自分のログも削除
+              if (alsoDeleteLogs) {
+                const logSnap = await getDocs(collection(db, 'groups', gId, 'logs'));
+                const delLogPromises = [];
+                logSnap.docs.forEach(d => {
+                  const ld = d.data() || {};
+                  if (ld.userId === myUserId || (!ld.userId && myKnown.has(ld.userName))) {
+                    delLogPromises.push(deleteDoc(doc(db, 'groups', gId, 'logs', d.id)));
+                  }
+                });
+                await Promise.all(delLogPromises);
+              }
+            }
+          } catch (err) {
+            console.error('脱退時のFirestore削除エラー:', err);
+          }
+
           unsubscribeGroup(gId);
           joinedGroupIds = joinedGroupIds.filter(id => id !== gId);
+          delete myGroupNames[gId];
+          saveMyGroupNames();
           saveJoinedGroupIds();
           if (calSelectedGroupId === gId) {
             calSelectedGroupId = joinedGroupIds.length > 0 ? joinedGroupIds[0] : '__personal__';
@@ -2884,7 +2934,6 @@
 
     document.getElementById('back-btn').addEventListener('click', () => switchTab('exercises'));
 
-    // 共有 / プライベート 2択ボタン
     document.getElementById('vis-shared-btn').addEventListener('click', () => {
       recordVisibility = 'shared';
       updateVisibilityUI();
@@ -2894,7 +2943,6 @@
       updateVisibilityUI();
     });
 
-    // 記録を追加
     document.getElementById('add-set-btn').addEventListener('click', async () => {
       if (!currentExerciseId) return;
       if (!userName) { openWelcomeModal(); return; }
@@ -2967,7 +3015,6 @@
       }
     });
 
-    // カレンダー：グループ切り替え
     document.getElementById('cal-group-select').addEventListener('change', (e) => {
       calSelectedGroupId = e.target.value;
       calFilterMemberKey = calSelectedGroupId === '__personal__' ? 'me' : 'all';
@@ -2975,7 +3022,6 @@
       renderCalendarView();
     });
 
-    // カレンダー：絞り込みモード切り替え（すべて / 部位ごと / 種目別）
     document.querySelectorAll('.mode-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         calFilterMode = btn.dataset.mode;
@@ -2990,7 +3036,6 @@
       });
     });
 
-    // カレンダー：種目選択
     document.getElementById('cal-exercise-select').addEventListener('change', (e) => {
       calSelectDraftValue = e.target.value;
     });
@@ -3015,7 +3060,6 @@
       renderCalendarView();
     });
 
-    // 相手の呼び名編集モーダル
     const aliasModal = document.getElementById('alias-modal');
     document.getElementById('alias-cancel-btn').addEventListener('click', () => {
       editingAliasTarget = null;
@@ -3030,18 +3074,14 @@
     document.getElementById('alias-save-btn').addEventListener('click', () => {
       if (!editingAliasTarget) return;
       const val = document.getElementById('alias-input').value.trim();
-      if (val) {
-        memberAliases[editingAliasTarget.memberKey] = val;
-      } else {
-        delete memberAliases[editingAliasTarget.memberKey];
-      }
+      if (val) memberAliases[editingAliasTarget.memberKey] = val;
+      else delete memberAliases[editingAliasTarget.memberKey];
       saveMemberAliases();
       editingAliasTarget = null;
       aliasModal.classList.add('hidden');
       renderAll();
     });
 
-    // 種目追加モーダル
     const addModal = document.getElementById('add-modal');
     document.getElementById('open-add-modal').addEventListener('click', () => {
       if (currentPart !== 'all') document.getElementById('new-ex-part').value = currentPart;
@@ -3086,7 +3126,6 @@
       switchTab('exercises');
     });
 
-    // カレンダー月移動
     document.getElementById('cal-prev').addEventListener('click', () => {
       calMonth--;
       if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -3098,7 +3137,6 @@
       renderCalendarView();
     });
 
-    // 基本ユーザー名保存
     document.getElementById('save-username-btn').addEventListener('click', async () => {
       const name = document.getElementById('settings-username').value.trim();
       if (!name) { alert('基本のユーザー名を入力してください'); return; }
@@ -3111,7 +3149,6 @@
       alert('基本のユーザー名を保存しました');
     });
 
-    // 新規グループ作成
     document.getElementById('create-group-btn').addEventListener('click', async () => {
       if (!isFirebaseConfigured) { alert('先に index.html に Firebase の設定を貼り付けてください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
@@ -3151,7 +3188,6 @@
       }
     });
 
-    // 招待コード＋パスワードで参加
     document.getElementById('join-group-btn').addEventListener('click', async () => {
       if (!isFirebaseConfigured) { alert('先に index.html に Firebase の設定を貼り付けてください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
@@ -3199,7 +3235,6 @@
       }
     });
 
-    // 初回・招待リンク参加モーダル
     const welcomeModal = document.getElementById('welcome-modal');
     function openWelcomeModal(inviteInfo = null) {
       pendingInvite = inviteInfo;
@@ -3252,7 +3287,6 @@
           userName = name;
           localStorage.setItem(STORAGE_KEYS.userName, userName);
         } else if (name !== userName) {
-          // 基本名と違う名前を入力した場合はこのグループ専用の名前として保存
           myGroupNames[code] = name;
           saveMyGroupNames();
         }
@@ -3274,7 +3308,6 @@
       await syncAllJoinedGroups();
     });
 
-    // ===== 起動処理 =====
     async function init() {
       loadLocalStorageData();
 
