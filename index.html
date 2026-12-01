@@ -259,6 +259,12 @@
       cursor: pointer;
     }
     .detail-title-box { margin-bottom: 14px; }
+    .detail-title-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     .detail-title-box h2 { font-size: 1.35rem; margin-top: 6px; }
     .points-list { padding-left: 18px; margin-bottom: 10px; }
     .points-list li { font-size: 0.92rem; margin-bottom: 5px; }
@@ -293,7 +299,66 @@
       font-size: 16px;
       font-family: inherit;
     }
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      margin: 0;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
     .memo-input { margin-bottom: 10px; }
+
+    /* 種目追加モーダル内のグループ選択チェックリスト */
+    .group-check-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .tiny-btn {
+      background: var(--sub-bg);
+      color: #93c5fd;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .group-check-list {
+      display: grid;
+      gap: 6px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .group-check-item {
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: var(--sub-bg);
+      border: 1px solid transparent;
+      color: var(--text) !important;
+      font-size: 0.88rem !important;
+      margin-bottom: 0 !important;
+      cursor: pointer;
+    }
+    .group-check-item:has(input:checked) {
+      border-color: rgba(59, 130, 246, 0.7);
+      background: rgba(59, 130, 246, 0.14);
+    }
+    .group-check-code {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
 
     /* 共有 / プライベート 2択ボタン */
     .visibility-switch {
@@ -880,7 +945,10 @@
       </div>
 
       <div class="detail-title-box">
-        <span class="badge" id="detail-badge"></span>
+        <div class="detail-title-badges">
+          <span class="badge" id="detail-badge"></span>
+          <span class="custom-badge hidden" id="detail-scope-badge"></span>
+        </div>
         <h2 id="detail-name"></h2>
       </div>
 
@@ -937,7 +1005,6 @@
 
     <!-- ③ カレンダー画面 -->
     <div id="calendar-view" class="hidden">
-      <!-- 表示するグループを選択 -->
       <section class="section-box">
         <div class="section-title">
           <span>表示するグループ</span>
@@ -952,7 +1019,6 @@
         <div class="filter-pills" id="cal-member-pills"></div>
       </section>
 
-      <!-- 部位ごと / 種目別の絞り込み -->
       <section class="section-box">
         <div class="section-title">
           <span>部位別・種目別で絞り込み</span>
@@ -963,12 +1029,10 @@
           <button type="button" class="mode-tab-btn" data-mode="exercise">種目別＋グラフ</button>
         </div>
 
-        <!-- 部位別エリア -->
         <div id="cal-part-filter-area" class="hidden">
           <div class="filter-pills" id="cal-part-pills"></div>
         </div>
 
-        <!-- 種目別エリア -->
         <div id="cal-ex-filter-area" class="hidden">
           <div class="cal-ex-search-row">
             <select id="cal-exercise-select"></select>
@@ -1016,7 +1080,6 @@
         </div>
       </section>
 
-      <!-- 種目選択時：全期間の推移グラフ -->
       <section class="section-box hidden" id="cal-chart-section">
         <div class="section-title">
           <span id="cal-chart-title">📈 推移グラフ（全期間）</span>
@@ -1031,7 +1094,6 @@
         <div class="chart-hint" id="cal-chart-hint">点をタップすると、その日のカレンダー記録へ移動します</div>
       </section>
 
-      <!-- 部位・種目絞り込み時：実施日ごとの一覧 -->
       <section class="section-box hidden" id="cal-ex-history-section">
         <div class="section-title">
           <span id="cal-ex-history-title">実施日一覧</span>
@@ -1125,7 +1187,27 @@
   <div id="add-modal" class="modal-overlay hidden">
     <div class="modal-box">
       <h3 class="modal-title">新しい種目を追加</h3>
-      <p class="modal-desc">所属しているすべてのグループの一覧に反映されます。</p>
+      <p class="modal-desc">追加した種目を「どのグループに公開するか」または「自分のみ」かを選べます。</p>
+
+      <!-- 追加先グループ選択 -->
+      <div class="form-group" id="add-ex-scope-wrap">
+        <label>公開先を選択（必須）</label>
+        <div class="visibility-switch" id="add-ex-mode-switch">
+          <button type="button" class="vis-btn active-shared" id="add-ex-mode-group">👥 グループに公開</button>
+          <button type="button" class="vis-btn" id="add-ex-mode-private">🔒 自分のみ（非公開）</button>
+        </div>
+
+        <div id="add-ex-groups-box">
+          <div class="group-check-header">
+            <span style="font-size: 0.76rem; color: var(--muted);">公開するグループにチェック（複数選択OK）</span>
+            <button type="button" class="tiny-btn" id="toggle-all-ex-groups-btn">すべて選択</button>
+          </div>
+          <div class="group-check-list" id="add-ex-group-checklist"></div>
+        </div>
+        <div id="add-ex-private-note" class="vis-hint hidden" style="margin-bottom: 0;">
+          どのグループにも公開されず、自分の画面だけに追加されます。
+        </div>
+      </div>
 
       <div class="form-group">
         <label for="new-ex-part">部位・カテゴリを選択（必須）</label>
@@ -1312,6 +1394,7 @@
     let currentExerciseId = null;
     let detailScope = 'me';
     let recordVisibility = 'shared';
+    let addExScopeMode = 'group'; // 'group' | 'private'
 
     // カレンダー状態
     const now = new Date();
@@ -1483,17 +1566,55 @@
       return fallbackName || 'メンバー';
     }
 
+    // 追加種目の公開先情報を追跡しつつ統合取得
     function getAllExercises() {
       const customMap = new Map();
-      localCustomEx.forEach(ex => customMap.set(ex.id, { ...ex, isCustom: true }));
+
+      localCustomEx.forEach(ex => {
+        customMap.set(ex.id, {
+          ...ex,
+          isCustom: true,
+          isLocalOnly: true,
+          sourceGroupIds: []
+        });
+      });
+
       joinedGroupIds.forEach(gId => {
         const st = groupStates[gId];
         if (st && st.customExercises) {
-          st.customExercises.forEach(ex => customMap.set(ex.id, { ...ex, isCustom: true }));
+          st.customExercises.forEach(ex => {
+            const existing = customMap.get(ex.id);
+            if (existing) {
+              existing.isLocalOnly = false;
+              if (!existing.sourceGroupIds.includes(gId)) {
+                existing.sourceGroupIds.push(gId);
+              }
+            } else {
+              customMap.set(ex.id, {
+                ...ex,
+                isCustom: true,
+                isLocalOnly: false,
+                sourceGroupIds: [gId]
+              });
+            }
+          });
         }
       });
+
       const customs = Array.from(customMap.values()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       return [...DEFAULT_EXERCISES, ...customs];
+    }
+
+    // 追加種目の公開先ラベル
+    function getCustomExerciseScopeLabel(ex) {
+      if (!ex || !ex.isCustom) return '';
+      if (ex.isLocalOnly || !ex.sourceGroupIds || ex.sourceGroupIds.length === 0) {
+        return '🔒 自分のみ';
+      }
+      const names = ex.sourceGroupIds.map(gId => (groupStates[gId] ? groupStates[gId].name : gId));
+      if (names.length === 1) return `追加：${names[0]}`;
+      if (names.length === 2) return `追加：${names[0]}・${names[1]}`;
+      return `追加：${names[0]} ほか${names.length - 1}件`;
     }
 
     function getDeduplicatedLogs(scopeGroupId = '__all__') {
@@ -1538,7 +1659,6 @@
       delete groupStates[gId];
     }
 
-    // 自分のメンバー情報を新形式(myUserId)で登録し、旧形式の重複ドキュメントがあれば自動掃除
     async function registerMyMemberDoc(gId) {
       if (!isFirebaseConfigured || !gId) return;
       const myName = getMyNameInGroup(gId);
@@ -1596,6 +1716,7 @@
             groupStates[gId].name = d.name || '筋トレグループ';
             groupStates[gId].password = d.password || '';
             renderTopBar();
+            renderList();
             if (activeTab === 'group') renderGroupView();
             if (activeTab === 'calendar') renderCalendarView();
           }
@@ -1733,10 +1854,17 @@
       renderAll();
     }
 
-    async function saveNewExercise(ex) {
-      if (isFirebaseConfigured && joinedGroupIds.length > 0) {
+    // 指定したグループ（または自分のみ）に新しい種目を保存
+    async function saveNewExercise(ex, targetGroupIds) {
+      if (isFirebaseConfigured && Array.isArray(targetGroupIds) && targetGroupIds.length > 0) {
         await Promise.all(
-          joinedGroupIds.map(gId => setDoc(doc(db, 'groups', gId, 'customExercises', ex.id), ex))
+          targetGroupIds.map(gId => {
+            const groupEx = {
+              ...ex,
+              createdBy: getMyNameInGroup(gId)
+            };
+            return setDoc(doc(db, 'groups', gId, 'customExercises', ex.id), groupEx);
+          })
         );
       } else {
         localCustomEx.push(ex);
@@ -1745,15 +1873,75 @@
       }
     }
 
-    async function removeCustomExercise(exId) {
-      if (isFirebaseConfigured && joinedGroupIds.length > 0) {
+    async function removeCustomExercise(ex) {
+      if (!ex) return;
+      if (isFirebaseConfigured && ex.sourceGroupIds && ex.sourceGroupIds.length > 0) {
         await Promise.all(
-          joinedGroupIds.map(gId => deleteDoc(doc(db, 'groups', gId, 'customExercises', exId)).catch(() => {}))
+          ex.sourceGroupIds.map(gId => deleteDoc(doc(db, 'groups', gId, 'customExercises', ex.id)).catch(() => {}))
         );
       }
-      localCustomEx = localCustomEx.filter(e => e.id !== exId);
+      localCustomEx = localCustomEx.filter(e => e.id !== ex.id);
       saveLocalCustomEx();
       renderAll();
+    }
+
+    // ===== 種目追加モーダルの公開先UI制御 =====
+    function updateAddExScopeUI() {
+      const hasGroups = isFirebaseConfigured && joinedGroupIds.length > 0;
+      const modeSwitch = document.getElementById('add-ex-mode-switch');
+      const groupBtn = document.getElementById('add-ex-mode-group');
+      const privateBtn = document.getElementById('add-ex-mode-private');
+      const groupsBox = document.getElementById('add-ex-groups-box');
+      const privateNote = document.getElementById('add-ex-private-note');
+      const submitBtn = document.getElementById('submit-new-exercise');
+
+      if (!hasGroups) {
+        addExScopeMode = 'private';
+        modeSwitch.classList.add('hidden');
+        groupsBox.classList.add('hidden');
+        privateNote.classList.remove('hidden');
+        privateNote.textContent = 'グループ未所属のため、自分の画面のみに追加されます。';
+        submitBtn.classList.remove('private-mode');
+        submitBtn.textContent = '追加する';
+        return;
+      }
+
+      modeSwitch.classList.remove('hidden');
+      const isPrivate = addExScopeMode === 'private';
+      groupBtn.classList.toggle('active-shared', !isPrivate);
+      privateBtn.classList.toggle('active-private', isPrivate);
+      groupsBox.classList.toggle('hidden', isPrivate);
+      privateNote.classList.toggle('hidden', !isPrivate);
+      privateNote.textContent = 'どのグループにも公開されず、自分の画面だけに追加されます。';
+      submitBtn.classList.toggle('private-mode', isPrivate);
+      submitBtn.textContent = isPrivate ? '🔒 自分のみで追加' : '選択したグループに追加';
+    }
+
+    function renderAddExGroupChecklist() {
+      const listEl = document.getElementById('add-ex-group-checklist');
+      const toggleAllBtn = document.getElementById('toggle-all-ex-groups-btn');
+
+      if (!isFirebaseConfigured || joinedGroupIds.length === 0) {
+        listEl.innerHTML = '';
+        return;
+      }
+
+      // 1グループだけ所属時は自動チェック、複数所属時は誤公開防止のため初期OFF
+      const autoCheckSingle = joinedGroupIds.length === 1;
+      listEl.innerHTML = joinedGroupIds.map(gId => {
+        const g = groupStates[gId];
+        const gName = g ? g.name : gId;
+        return `
+          <label class="group-check-item">
+            <input type="checkbox" class="add-ex-group-checkbox" value="${escapeHtml(gId)}" ${autoCheckSingle ? 'checked' : ''}>
+            <span>👥 ${escapeHtml(gName)}</span>
+            <span class="group-check-code">${escapeHtml(gId)}</span>
+          </label>
+        `;
+      }).join('');
+
+      toggleAllBtn.classList.toggle('hidden', joinedGroupIds.length <= 1);
+      toggleAllBtn.textContent = 'すべて選択';
     }
 
     // ===== 画面切り替え・UI描画 =====
@@ -1851,12 +2039,20 @@
           summaryText = `自分(${label})：${lockMark}${formatSetValue(lastSet)}（${latestDay.length}${unit}）`;
         }
 
+        let customBadgeHtml = '';
+        if (ex.isCustom) {
+          const scopeLabel = getCustomExerciseScopeLabel(ex);
+          customBadgeHtml = ex.isLocalOnly
+            ? `<span class="private-badge">${escapeHtml(scopeLabel)}</span>`
+            : `<span class="custom-badge">${escapeHtml(scopeLabel)}</span>`;
+        }
+
         return `
           <article class="exercise-card" data-id="${escapeHtml(ex.id)}">
             <div class="card-info">
               <div class="card-top">
                 <span class="badge">${escapeHtml(PART_LABELS[ex.part] || ex.part)}</span>
-                ${ex.isCustom ? '<span class="custom-badge">追加種目</span>' : ''}
+                ${customBadgeHtml}
                 ${todayMyLogs.length > 0 ? `<span class="today-badge">今日 ${todayMyLogs.length}${unit}</span>` : ''}
                 ${todayOtherCount > 0 ? '<span class="user-chip">仲間が今日実施</span>' : ''}
               </div>
@@ -1889,6 +2085,13 @@
       document.getElementById('detail-view').classList.remove('hidden');
 
       document.getElementById('detail-badge').textContent = PART_LABELS[ex.part] || ex.part;
+      const scopeBadge = document.getElementById('detail-scope-badge');
+      if (ex.isCustom) {
+        scopeBadge.textContent = getCustomExerciseScopeLabel(ex);
+        scopeBadge.className = ex.isLocalOnly ? 'private-badge' : 'custom-badge';
+      } else {
+        scopeBadge.className = 'custom-badge hidden';
+      }
       document.getElementById('detail-name').textContent = ex.name;
 
       const formTitle = document.getElementById('detail-form-title');
@@ -1939,7 +2142,12 @@
         pointsSection.classList.add('hidden');
       }
 
-      document.getElementById('custom-delete-area').classList.toggle('hidden', !ex.isCustom);
+      const deleteArea = document.getElementById('custom-delete-area');
+      const deleteBtn = document.getElementById('delete-exercise-btn');
+      deleteArea.classList.toggle('hidden', !ex.isCustom);
+      if (ex.isCustom) {
+        deleteBtn.textContent = `この追加種目を削除する（${getCustomExerciseScopeLabel(ex)}）`;
+      }
 
       if (!keepInput) {
         const myLogs = getDeduplicatedLogs('__all__').filter(l => l.exerciseId === exId && isMyLog(l));
@@ -2141,7 +2349,6 @@
       selectEl.value = (targetVal && allEx.some(e => e.id === targetVal)) ? targetVal : '';
     }
 
-    // 種目別の全期間推移グラフ（SVG）
     function renderExerciseChart(activeEx, scopeLogs, membersList) {
       const sectionEl = document.getElementById('cal-chart-section');
       if (!activeEx || calFilterMode !== 'exercise') {
@@ -2397,7 +2604,6 @@
         ? allEx.find(e => e.id === calFilterExerciseId) : null;
       const activePart = (calFilterMode === 'part' && calFilterPart) ? calFilterPart : '';
 
-      // 現在所属しているメンバーのみを一覧化（脱退した人を過去ログから復活させない）
       const memberMap = new Map();
       memberMap.set(myUserId, {
         key: myUserId,
@@ -2425,10 +2631,8 @@
       const membersList = Array.from(memberMap.values());
       const activeMemberKeys = new Set(membersList.map(m => m.key));
 
-      // 現在所属中のメンバーのログだけを対象にする
       const activeScopeLogs = scopeLogs.filter(l => isMyLog(l) || activeMemberKeys.has(getLogMemberKey(l)));
 
-      // メンバー選択ピル
       const memberSection = document.getElementById('cal-member-section');
       if (calSelectedGroupId === '__personal__') {
         memberSection.classList.add('hidden');
@@ -2773,7 +2977,6 @@
         `;
       }).join('');
 
-      // グループ別の自分の名前を保存
       listEl.querySelectorAll('.save-group-myname-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const gId = btn.dataset.gid;
@@ -2788,7 +2991,6 @@
         });
       });
 
-      // 相手の呼び名編集
       listEl.querySelectorAll('.alias-edit-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const mKey = btn.dataset.mkey;
@@ -2802,7 +3004,6 @@
         });
       });
 
-      // すでに抜け残っているメンバーを手動で外すボタン
       listEl.querySelectorAll('.remove-member-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const gId = btn.dataset.gid;
@@ -2827,7 +3028,6 @@
         });
       });
 
-      // 招待コピー
       listEl.querySelectorAll('.copy-group-invite-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const gId = btn.dataset.gid;
@@ -2850,7 +3050,6 @@
         });
       });
 
-      // グループ脱退（Firebaseのmembersからも確実に削除）
       listEl.querySelectorAll('.leave-one-group-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const gId = btn.dataset.gid;
@@ -2868,7 +3067,6 @@
             if (isFirebaseConfigured) {
               const myKnown = getMyKnownNamesSet();
 
-              // 1. Firestore の members から自分のドキュメントをすべて削除
               const memSnap = await getDocs(collection(db, 'groups', gId, 'members'));
               const delMemPromises = [];
               memSnap.docs.forEach(d => {
@@ -2879,7 +3077,6 @@
               });
               await Promise.all(delMemPromises);
 
-              // 2. 選択された場合はこのグループ内の自分のログも削除
               if (alsoDeleteLogs) {
                 const logSnap = await getDocs(collection(db, 'groups', gId, 'logs'));
                 const delLogPromises = [];
@@ -3082,12 +3279,34 @@
       renderAll();
     });
 
+    // 種目追加モーダル関連
     const addModal = document.getElementById('add-modal');
+    document.getElementById('add-ex-mode-group').addEventListener('click', () => {
+      addExScopeMode = 'group';
+      updateAddExScopeUI();
+    });
+    document.getElementById('add-ex-mode-private').addEventListener('click', () => {
+      addExScopeMode = 'private';
+      updateAddExScopeUI();
+    });
+
+    document.getElementById('toggle-all-ex-groups-btn').addEventListener('click', () => {
+      const boxes = Array.from(document.querySelectorAll('.add-ex-group-checkbox'));
+      const allChecked = boxes.length > 0 && boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allChecked; });
+      document.getElementById('toggle-all-ex-groups-btn').textContent = allChecked ? 'すべて選択' : 'すべて解除';
+    });
+
     document.getElementById('open-add-modal').addEventListener('click', () => {
       if (currentPart !== 'all') document.getElementById('new-ex-part').value = currentPart;
       document.getElementById('new-ex-name').value = '';
       document.getElementById('new-ex-points').value = '';
       document.getElementById('new-ex-ng').value = '';
+
+      addExScopeMode = (isFirebaseConfigured && joinedGroupIds.length > 0) ? 'group' : 'private';
+      renderAddExGroupChecklist();
+      updateAddExScopeUI();
+
       addModal.classList.remove('hidden');
       document.getElementById('new-ex-name').focus();
     });
@@ -3102,6 +3321,15 @@
 
       if (!name) { alert('種目名を入力してください'); return; }
 
+      let targetGroupIds = null;
+      if (addExScopeMode === 'group' && isFirebaseConfigured && joinedGroupIds.length > 0) {
+        targetGroupIds = Array.from(document.querySelectorAll('.add-ex-group-checkbox:checked')).map(cb => cb.value);
+        if (targetGroupIds.length === 0) {
+          alert('公開するグループを1つ以上選択してください。\n（自分だけに追加したい場合は「🔒 自分のみ」を選んでください）');
+          return;
+        }
+      }
+
       const newEx = {
         id: 'custom-' + Date.now(),
         part,
@@ -3113,16 +3341,22 @@
         isCustom: true
       };
 
-      await saveNewExercise(newEx);
-      addModal.classList.add('hidden');
+      try {
+        await saveNewExercise(newEx, targetGroupIds);
+        addModal.classList.add('hidden');
+      } catch (err) {
+        console.error(err);
+        alert('種目の追加に失敗しました。通信状況を確認してください。');
+      }
     });
 
     document.getElementById('delete-exercise-btn').addEventListener('click', async () => {
       if (!currentExerciseId) return;
       const ex = getAllExercises().find(e => e.id === currentExerciseId && e.isCustom);
       if (!ex) return;
-      if (!confirm(`「${ex.name}」を一覧から削除しますか？`)) return;
-      await removeCustomExercise(currentExerciseId);
+      const scopeLabel = getCustomExerciseScopeLabel(ex);
+      if (!confirm(`「${ex.name}」（${scopeLabel}）を一覧から削除しますか？`)) return;
+      await removeCustomExercise(ex);
       switchTab('exercises');
     });
 
