@@ -117,9 +117,13 @@
     .stat-label { font-size: 0.76rem; color: var(--muted); }
     .stat-num { font-size: 1.5rem; font-weight: bold; color: #6ee7b7; margin-top: 2px; }
     .member-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .member-stat-chip { background: var(--sub-bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; }
+    .member-stat-chip { background: var(--sub-bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .alias-edit-btn { background: rgba(59,130,246,0.16); color: #93c5fd; border: 1px solid rgba(59,130,246,0.45); border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; cursor: pointer; }
-    .remove-member-btn { background: rgba(248,113,113,0.12); color: var(--danger); border: 1px solid rgba(248,113,113,0.4); border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; cursor: pointer; }
+    .perm-btn { background: rgba(245,158,11,0.14); color: #fde68a; border: 1px solid rgba(245,158,11,0.45); border-radius: 6px; padding: 2px 7px; font-size: 0.72rem; cursor: pointer; }
+    .perm-btn.granted { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(16,185,129,0.6); font-weight: bold; }
+    .role-badge { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; font-weight: bold; }
+    .role-badge.owner { background: rgba(245,158,11,0.2); color: #fde68a; border: 1px solid rgba(245,158,11,0.45); }
+    .role-badge.editor { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
     .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .cal-nav-btn { background: var(--sub-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 0.9rem; cursor: pointer; }
     .cal-month-label { font-size: 1.05rem; font-weight: bold; }
@@ -156,8 +160,8 @@
     .group-item-card { background: var(--sub-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
     .group-item-card:last-child { margin-bottom: 0; }
     .group-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-    .group-item-name { font-size: 1.05rem; font-weight: bold; }
-    .my-group-name-row { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+    .group-item-name { font-size: 1.05rem; font-weight: bold; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .my-group-name-row { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; }
     .my-group-name-row input { flex: 1; padding: 8px 10px; font-size: 15px; }
     .small-save-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 0.84rem; font-weight: bold; white-space: nowrap; cursor: pointer; }
     .invite-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; word-break: break-all; font-size: 0.82rem; }
@@ -355,7 +359,7 @@
           <span id="joined-group-count" style="font-size: 0.8rem; color: #6ee7b7;">0件</span>
         </div>
         <p style="font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;">
-          各グループごとに自分の名前を変更できます。他のメンバーの「✏️ 呼び名」で<strong>自分だけに見える名前</strong>を変更でき、「×」で抜け残ったメンバーを一覧から外せます。
+          グループ作成者（または権限を付与されたメンバー）はグループ名を変更できます。他メンバーの「✏️ 呼び名」で<strong>自分だけに見える名前</strong>を変更できます。
         </p>
         <div id="joined-groups-list"></div>
       </section>
@@ -601,7 +605,6 @@
     let pendingInvite = null, editingAliasTarget = null;
 
     // ===== ユーティリティ =====
-    // パスワード・招待コード用：半角大文字英語(A-Z)と数字(0-9)のみに自動変換
     function sanitizeUpperAlnum(val) {
       return String(val || '')
         .replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
@@ -609,7 +612,6 @@
         .replace(/[^A-Z0-9]/g, '');
     }
 
-    // 入力欄にリアルタイム自動大文字・英数字制限をバインド
     function bindUpperAlnumInput(inputEl) {
       if (!inputEl) return;
       const format = () => {
@@ -653,6 +655,38 @@
     function isMyLog(rec) { if (!rec) return false; if (rec.isPrivate) return true; if (rec.userId) return rec.userId === myUserId; return getMyKnownNamesSet().has(rec.userName); }
     function getLogMemberKey(rec) { if (isMyLog(rec)) return myUserId; return rec.userId ? rec.userId : 'name:' + (rec.userName || '不明'); }
     function isMeKey(k) { return k === myUserId || k === 'me'; }
+
+    // ===== グループ権限判定 =====
+    function isGroupOwner(g) {
+      if (!g) return false;
+      if (g.ownerUserId) return g.ownerUserId === myUserId;
+      // 以前作成したグループ（ownerUserId未記録）向け互換判定
+      return Boolean(g.createdBy && getMyKnownNamesSet().has(g.createdBy));
+    }
+
+    function isMemberOwner(g, member) {
+      if (!g || !member) return false;
+      if (g.ownerUserId) return member.key === g.ownerUserId || member.userId === g.ownerUserId;
+      return Boolean(g.createdBy && member.name === g.createdBy);
+    }
+
+    function hasNameEditPermission(g, memberKey) {
+      if (!g) return false;
+      const editors = Array.isArray(g.nameEditors) ? g.nameEditors : [];
+      if (isMeKey(memberKey)) {
+        if (isGroupOwner(g)) return true;
+        if (editors.includes(myUserId)) return true;
+        for (const n of getMyKnownNamesSet()) {
+          if (editors.includes('name:' + n)) return true;
+        }
+        return false;
+      }
+      return editors.includes(memberKey);
+    }
+
+    function canIEditGroupName(g) {
+      return isGroupOwner(g) || hasNameEditPermission(g, myUserId);
+    }
 
     function getMemberDisplayName(memberKey, fallbackName = '', contextGroupId = null) {
       if (isMeKey(memberKey)) return (contextGroupId && contextGroupId !== '__all__' && contextGroupId !== '__personal__') ? getMyNameInGroup(contextGroupId) : (userName || '自分');
@@ -701,27 +735,18 @@
       return Array.from(map.values()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     }
 
-    // ===== 自分の過去共有記録（プライベート以外）をすべて集めて新グループへ同期 =====
+    // ===== 過去共有記録の自動同期 =====
     async function collectMyPastSharedLogs() {
       const map = new Map();
-      // 1) 端末内に保存されている自分の共有記録（個人モード時の記録＋バックアップ）
-      localLogs.forEach(l => {
-        if (l && l.id && !l.isPrivate) map.set(l.id, { ...l, isPrivate: false });
-      });
-      // 2) 他の所属グループにすでに保存されている自分の共有記録
+      localLogs.forEach(l => { if (l && l.id && !l.isPrivate) map.set(l.id, { ...l, isPrivate: false }); });
       for (const gId of joinedGroupIds) {
         const cached = groupStates[gId]?.logs;
         if (cached && cached.length > 0) {
-          cached.forEach(l => {
-            if (l && l.id && !l.isPrivate && isMyLog(l)) map.set(l.id, { ...l, isPrivate: false });
-          });
+          cached.forEach(l => { if (l && l.id && !l.isPrivate && isMyLog(l)) map.set(l.id, { ...l, isPrivate: false }); });
         } else if (isFirebaseConfigured) {
           try {
             const snap = await getDocs(collection(db, 'groups', gId, 'logs'));
-            snap.docs.forEach(d => {
-              const l = { ...d.data(), id: d.id, isPrivate: false };
-              if (isMyLog(l)) map.set(l.id, l);
-            });
+            snap.docs.forEach(d => { const l = { ...d.data(), id: d.id, isPrivate: false }; if (isMyLog(l)) map.set(l.id, l); });
           } catch {}
         }
       }
@@ -732,30 +757,15 @@
       if (!isFirebaseConfigured || !targetGroupId) return 0;
       try {
         const pastShared = await collectMyPastSharedLogs();
-        if (pastShared.length === 0) return 0;
-
+        if (!pastShared.length) return 0;
         const existingSnap = await getDocs(collection(db, 'groups', targetGroupId, 'logs'));
         const existingIds = new Set(existingSnap.docs.map(d => d.id));
         const myName = getMyNameInGroup(targetGroupId);
-
         const toUpload = pastShared.filter(l => !existingIds.has(l.id));
-        if (toUpload.length === 0) return 0;
-
-        await Promise.all(
-          toUpload.map(rec =>
-            setDoc(doc(db, 'groups', targetGroupId, 'logs', rec.id), {
-              ...rec,
-              userId: myUserId,
-              userName: myName,
-              isPrivate: false
-            })
-          )
-        );
+        if (!toUpload.length) return 0;
+        await Promise.all(toUpload.map(rec => setDoc(doc(db, 'groups', targetGroupId, 'logs', rec.id), { ...rec, userId: myUserId, userName: myName, isPrivate: false })));
         return toUpload.length;
-      } catch (err) {
-        console.error('過去記録のグループ同期エラー:', err);
-        return 0;
-      }
+      } catch (err) { console.error(err); return 0; }
     }
 
     // ===== Firestore 同期 =====
@@ -786,14 +796,29 @@
         const snap = await getDoc(groupRef);
         if (!snap.exists()) return false;
         const data = snap.data();
-        groupStates[gId] = { id: gId, name: data.name || '筋トレグループ', password: data.password || '', members: [], membersMap: {}, customExercises: [], logs: [] };
+        groupStates[gId] = {
+          id: gId,
+          name: data.name || '筋トレグループ',
+          password: data.password || '',
+          createdBy: data.createdBy || '',
+          ownerUserId: data.ownerUserId || '',
+          nameEditors: Array.isArray(data.nameEditors) ? data.nameEditors : [],
+          members: [],
+          membersMap: {},
+          customExercises: [],
+          logs: []
+        };
         if (userName || myGroupNames[gId]) await registerMyMemberDoc(gId);
 
         const unsubs = [];
         unsubs.push(onSnapshot(groupRef, s => {
           if (s.exists() && groupStates[gId]) {
-            groupStates[gId].name = s.data().name || '筋トレグループ';
-            groupStates[gId].password = s.data().password || '';
+            const d = s.data();
+            groupStates[gId].name = d.name || '筋トレグループ';
+            groupStates[gId].password = d.password || '';
+            groupStates[gId].createdBy = d.createdBy || '';
+            groupStates[gId].ownerUserId = d.ownerUserId || '';
+            groupStates[gId].nameEditors = Array.isArray(d.nameEditors) ? d.nameEditors : [];
             renderTopBar(); renderList();
             if (activeTab === 'group') renderGroupView();
             if (activeTab === 'calendar') renderCalendarView();
@@ -807,8 +832,8 @@
             const isSelf = d.id === myUserId || md.userId === myUserId || (!md.userId && myKnown.has(md.name));
             const key = isSelf ? myUserId : (md.userId || 'name:' + md.name);
             const ex = mMap.get(key);
-            if (!ex) mMap.set(key, { key, userId: isSelf ? myUserId : (md.userId || null), name: isSelf ? getMyNameInGroup(gId) : md.name, updatedAt: md.updatedAt || 0, docIds: [d.id] });
-            else { ex.docIds.push(d.id); if ((md.updatedAt || 0) >= ex.updatedAt) { ex.name = isSelf ? getMyNameInGroup(gId) : md.name; ex.updatedAt = md.updatedAt || 0; } }
+            if (!ex) mMap.set(key, { key, userId: isSelf ? myUserId : (md.userId || null), name: isSelf ? getMyNameInGroup(gId) : md.name, updatedAt: md.updatedAt || 0 });
+            else if ((md.updatedAt || 0) >= ex.updatedAt) { ex.name = isSelf ? getMyNameInGroup(gId) : md.name; ex.updatedAt = md.updatedAt || 0; }
           });
           const arr = Array.from(mMap.values()).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
           const obj = {}; arr.forEach(m => { obj[m.key] = m.name; });
@@ -845,32 +870,12 @@
     }
 
     async function saveNewLog(record) {
-      if (record.isPrivate) {
-        privateLogs.push(record);
-        savePrivateLogs();
-        renderAll();
-        return;
-      }
-      // 後から別グループに参加した際にも引き継げるよう、端末内の共有履歴にも保持
+      if (record.isPrivate) { privateLogs.push(record); savePrivateLogs(); renderAll(); return; }
       const localCopy = { ...record, userId: myUserId, isPrivate: false };
-      if (!localLogs.some(l => l.id === localCopy.id)) {
-        localLogs.push(localCopy);
-        saveLocalLogs();
-      }
+      if (!localLogs.some(l => l.id === localCopy.id)) { localLogs.push(localCopy); saveLocalLogs(); }
       if (isFirebaseConfigured && joinedGroupIds.length > 0) {
-        await Promise.all(
-          joinedGroupIds.map(gId =>
-            setDoc(doc(db, 'groups', gId, 'logs', record.id), {
-              ...record,
-              userId: myUserId,
-              userName: getMyNameInGroup(gId),
-              isPrivate: false
-            })
-          )
-        );
-      } else {
-        renderAll();
-      }
+        await Promise.all(joinedGroupIds.map(gId => setDoc(doc(db, 'groups', gId, 'logs', record.id), { ...record, userId: myUserId, userName: getMyNameInGroup(gId), isPrivate: false })));
+      } else { renderAll(); }
     }
 
     async function removeLog(logId, isPrivate) {
@@ -1325,7 +1330,7 @@
       }
     }
 
-    // ===== グループ管理 =====
+    // ===== グループ管理（権限管理＋×ボタン削除） =====
     function renderGroupView() {
       document.getElementById('settings-username').value = userName;
       document.getElementById('joined-group-count').textContent = `${joinedGroupIds.length}件`;
@@ -1334,14 +1339,33 @@
 
       listEl.innerHTML = joinedGroupIds.map(gId => {
         const g = groupStates[gId], gName = g ? g.name : '読み込み中...', gPw = g?.password ? sanitizeUpperAlnum(g.password) : '', members = g ? g.members : [];
+        const amOwner = isGroupOwner(g);
+        const canEditName = canIEditGroupName(g);
+        const roleBadge = amOwner
+          ? '<span class="role-badge owner">👑 作成者</span>'
+          : (canEditName ? '<span class="role-badge editor">🔑 グループ名変更可</span>' : '');
+
         return `
           <div class="group-item-card">
-            <div class="group-item-head"><div class="group-item-name">👥 ${escapeHtml(gName)}</div><span class="status-pill synced">同期中</span></div>
+            <div class="group-item-head">
+              <div class="group-item-name">👥 ${escapeHtml(gName)} ${roleBadge}</div>
+              <span class="status-pill synced">同期中</span>
+            </div>
+
+            ${canEditName ? `
+              <div style="font-size:0.76rem;color:#fde68a;">グループ名を変更（${amOwner ? '作成者権限' : '許可された権限'}）</div>
+              <div class="my-group-name-row">
+                <input type="text" class="group-rename-input" data-gid="${escapeHtml(gId)}" value="${escapeHtml(gName)}" placeholder="新しいグループ名">
+                <button type="button" class="small-save-btn save-group-rename-btn" data-gid="${escapeHtml(gId)}">名前変更</button>
+              </div>
+            ` : ''}
+
             <div style="font-size:0.76rem;color:var(--muted);">このグループでの自分の名前（未入力なら「${escapeHtml(userName || '未設定')}」）</div>
             <div class="my-group-name-row">
               <input type="text" class="group-myname-input" data-gid="${escapeHtml(gId)}" value="${escapeHtml(myGroupNames[gId] || '')}" placeholder="${escapeHtml(userName || '自分の名前')}">
               <button type="button" class="small-save-btn save-group-myname-btn" data-gid="${escapeHtml(gId)}">変更</button>
             </div>
+
             <div class="invite-box">
               <div class="code-row">
                 <div><span style="font-size:0.74rem;color:var(--muted);">招待コード：</span><span class="code-big">${escapeHtml(gId)}</span></div>
@@ -1350,13 +1374,27 @@
               <div style="font-size:0.74rem;color:var(--muted);margin-top:4px;">招待リンク</div>
               <div style="color:#93c5fd;">${escapeHtml(getInviteUrl(gId))}</div>
             </div>
-            <div style="font-size:0.78rem;color:var(--muted);">参加メンバー（${members.length}人）</div>
+
+            <div style="font-size:0.78rem;color:var(--muted);">参加メンバー（${members.length}人）${amOwner ? ' ※「🔑 権限付与」でグループ名変更を許可できます' : ''}</div>
             <div class="member-stats">
-              ${members.length ? members.map(m => m.key === myUserId
-                ? `<div class="member-stat-chip">👤 <strong>${escapeHtml(getMyNameInGroup(gId))}</strong>（自分）</div>`
-                : `<div class="member-stat-chip"><span>👤 ${escapeHtml(memberAliases[m.key] ? `${memberAliases[m.key]}（元:${m.name}）` : m.name)}</span><button type="button" class="alias-edit-btn" data-mkey="${escapeHtml(m.key)}" data-orig="${escapeHtml(m.name)}">✏️ 呼び名</button><button type="button" class="remove-member-btn" data-mkey="${escapeHtml(m.key)}" data-gid="${escapeHtml(gId)}" title="メンバーから外す">×</button></div>`
-              ).join('') : '<span class="empty-msg">読み込み中...</span>'}
+              ${members.length ? members.map(m => {
+                const mIsOwner = isMemberOwner(g, m);
+                const mIsEditor = !mIsOwner && hasNameEditPermission(g, m.key);
+                if (m.key === myUserId) {
+                  return `<div class="member-stat-chip">👤 <strong>${escapeHtml(getMyNameInGroup(gId))}</strong>（自分）${mIsOwner ? '<span class="role-badge owner">👑</span>' : (mIsEditor ? '<span class="role-badge editor">🔑</span>' : '')}</div>`;
+                }
+                const disp = memberAliases[m.key] ? `${memberAliases[m.key]}（元:${m.name}）` : m.name;
+                return `
+                  <div class="member-stat-chip">
+                    <span>👤 ${escapeHtml(disp)}</span>
+                    ${mIsOwner ? '<span class="role-badge owner">👑 作成者</span>' : ''}
+                    ${!amOwner && mIsEditor ? '<span class="role-badge editor">🔑 変更可</span>' : ''}
+                    <button type="button" class="alias-edit-btn" data-mkey="${escapeHtml(m.key)}" data-orig="${escapeHtml(m.name)}">✏️ 呼び名</button>
+                    ${amOwner ? `<button type="button" class="perm-btn ${mIsEditor ? 'granted' : ''}" data-gid="${escapeHtml(gId)}" data-mkey="${escapeHtml(m.key)}" data-mname="${escapeHtml(getMemberDisplayName(m.key, m.name, gId))}">${mIsEditor ? '🔑 権限あり' : '🔑 権限付与'}</button>` : ''}
+                  </div>`;
+              }).join('') : '<span class="empty-msg">読み込み中...</span>'}
             </div>
+
             <div class="group-card-btns">
               <button class="primary-btn copy-group-invite-btn" data-gid="${escapeHtml(gId)}" style="padding:9px;font-size:0.84rem;">招待情報をコピー</button>
               <button class="delete-exercise-btn leave-one-group-btn" data-gid="${escapeHtml(gId)}" style="padding:9px;font-size:0.84rem;">このグループを抜ける</button>
@@ -1364,24 +1402,63 @@
           </div>`;
       }).join('');
 
+      // グループ名変更（作成者または権限付与されたメンバーのみ）
+      listEl.querySelectorAll('.save-group-rename-btn').forEach(b => b.addEventListener('click', async () => {
+        const gId = b.dataset.gid, g = groupStates[gId];
+        if (!canIEditGroupName(g)) { alert('グループ名を変更する権限がありません。'); return; }
+        const newName = listEl.querySelector(`.group-rename-input[data-gid="${CSS.escape(gId)}"]`).value.trim();
+        if (!newName) { alert('新しいグループ名を入力してください'); return; }
+        try {
+          const payload = { name: newName };
+          if (isGroupOwner(g) && !g.ownerUserId) payload.ownerUserId = myUserId;
+          await setDoc(doc(db, 'groups', gId), payload, { merge: true });
+          alert(`グループ名を「${newName}」に変更しました`);
+        } catch (err) {
+          console.error(err);
+          alert('グループ名の変更に失敗しました。Firebaseのセキュリティルールで update が許可されているか確認してください。');
+        }
+      }));
+
+      // 作成者によるグループ名変更権限の付与・解除
+      listEl.querySelectorAll('.perm-btn').forEach(b => b.addEventListener('click', async () => {
+        const gId = b.dataset.gid, mKey = b.dataset.mkey, mName = b.dataset.mname;
+        const g = groupStates[gId];
+        if (!isGroupOwner(g)) { alert('権限を管理できるのはグループ作成者のみです。'); return; }
+        const currentEditors = Array.isArray(g.nameEditors) ? [...g.nameEditors] : [];
+        const already = currentEditors.includes(mKey);
+        const msg = already
+          ? `「${mName}」さんのグループ名変更権限を解除しますか？`
+          : `「${mName}」さんにグループ名を変更できる権限を与えますか？`;
+        if (!confirm(msg)) return;
+
+        const nextEditors = already ? currentEditors.filter(k => k !== mKey) : [...currentEditors, mKey];
+        try {
+          const payload = { nameEditors: nextEditors };
+          if (!g.ownerUserId) payload.ownerUserId = myUserId;
+          await setDoc(doc(db, 'groups', gId), payload, { merge: true });
+        } catch (err) {
+          console.error(err);
+          alert('権限の更新に失敗しました。Firebaseのセキュリティルールで update が許可されているか確認してください。');
+        }
+      }));
+
+      // 自分のグループ別表示名変更
       listEl.querySelectorAll('.save-group-myname-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, val = listEl.querySelector(`.group-myname-input[data-gid="${CSS.escape(gId)}"]`).value.trim();
         if (val) myGroupNames[gId] = val; else delete myGroupNames[gId];
         saveMyGroupNames(); await registerMyMemberDoc(gId); renderAll();
         alert(`このグループでの自分の名前を「${getMyNameInGroup(gId)}」に変更しました`);
       }));
+
+      // 相手の呼び名変更（自分のみ）
       listEl.querySelectorAll('.alias-edit-btn').forEach(b => b.addEventListener('click', () => {
         editingAliasTarget = { memberKey: b.dataset.mkey, originalName: b.dataset.orig };
         document.getElementById('alias-modal-desc').textContent = `「${b.dataset.orig}」さんを、あなたの画面上だけで別の名前に変更します（相手や他のメンバーには見えません）。`;
         document.getElementById('alias-input').value = memberAliases[b.dataset.mkey] || '';
         document.getElementById('alias-modal').classList.remove('hidden'); document.getElementById('alias-input').focus();
       }));
-      listEl.querySelectorAll('.remove-member-btn').forEach(b => b.addEventListener('click', async () => {
-        const gId = b.dataset.gid, target = groupStates[gId]?.members.find(m => m.key === b.dataset.mkey);
-        if (!target) return;
-        if (!confirm(`「${getMemberDisplayName(target.key, target.name, gId)}」さんをこのグループのメンバー一覧から外しますか？`)) return;
-        if (isFirebaseConfigured && target.docIds?.length) await Promise.all(target.docIds.map(dId => deleteDoc(doc(db, 'groups', gId, 'members', dId))));
-      }));
+
+      // 招待コピー
       listEl.querySelectorAll('.copy-group-invite-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, g = groupStates[gId], url = getInviteUrl(gId);
         const pw = g?.password ? sanitizeUpperAlnum(g.password) : '';
@@ -1389,6 +1466,8 @@
         try { await navigator.clipboard.writeText(txt); b.textContent = 'コピーしました！'; b.classList.add('saved'); setTimeout(() => { b.textContent = '招待情報をコピー'; b.classList.remove('saved'); }, 1400); }
         catch { prompt('以下をコピーして送ってください', txt); }
       }));
+
+      // グループ脱退
       listEl.querySelectorAll('.leave-one-group-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, g = groupStates[gId];
         if (!confirm(`「${g ? g.name : gId}」から抜けますか？\n（他のメンバーの画面からもあなたが外れます）`)) return;
@@ -1421,7 +1500,6 @@
     }
 
     // ===== イベント設定 =====
-    // パスワード＆招待コード欄：小文字→大文字へ自動変換＋英数字のみ許可
     ['create-group-password', 'join-group-password', 'welcome-password', 'join-group-code'].forEach(id => {
       bindUpperAlnumInput(document.getElementById(id));
     });
@@ -1537,7 +1615,7 @@
       renderAll(); alert('基本のユーザー名を保存しました');
     });
 
-    // 新規グループ作成（大文字英数字パスワード＋自分の過去共有記録を自動反映）
+    // 新規グループ作成（作成者ID ownerUserId と nameEditors を保存）
     document.getElementById('create-group-btn').addEventListener('click', async () => {
       if (!isFirebaseConfigured) { alert('先にFirebaseを設定してください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
@@ -1550,7 +1628,14 @@
 
       try {
         if (customMy) { myGroupNames[code] = customMy; saveMyGroupNames(); }
-        await setDoc(doc(db, 'groups', code), { name, password: pw, createdBy: getMyNameInGroup(code), createdAt: Date.now() });
+        await setDoc(doc(db, 'groups', code), {
+          name,
+          password: pw,
+          createdBy: getMyNameInGroup(code),
+          ownerUserId: myUserId,
+          nameEditors: [],
+          createdAt: Date.now()
+        });
         if (!joinedGroupIds.includes(code)) { joinedGroupIds.push(code); saveJoinedGroupIds(); }
         calSelectedGroupId = code;
         ['create-group-name', 'create-group-myname', 'create-group-password'].forEach(id => document.getElementById(id).value = '');
@@ -1561,7 +1646,7 @@
       } catch (err) { console.error(err); alert('グループの作成に失敗しました。'); }
     });
 
-    // 招待コードで参加（大文字英数字パスワード照合＋自分の過去共有記録を自動反映）
+    // 招待コードで参加
     document.getElementById('join-group-btn').addEventListener('click', async () => {
       if (!isFirebaseConfigured) { alert('先にFirebaseを設定してください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
