@@ -597,12 +597,35 @@
     let activeTab = 'exercises', currentPart = 'all', currentExerciseId = null;
     let detailScope = 'me', recordVisibility = 'shared', addExScopeMode = 'group';
 
+    // 日付ユーティリティ（深夜0:00〜2:00の前日継続判定付き）
+    function formatDateObj(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getRealTodayStr() { return formatDateObj(new Date()); }
+
     const now = new Date();
-    let calYear = now.getFullYear(), calMonth = now.getMonth(), calSelectedDate = getTodayStr();
+    let calYear = now.getFullYear(), calMonth = now.getMonth(), calSelectedDate = getRealTodayStr();
     let calSelectedGroupId = '__all__', calFilterMemberKey = 'all', calFilterMode = 'all';
     let calFilterPart = '', calFilterExerciseId = '', calSelectDraftValue = '';
     let calChartMemberKey = 'me', calChartMetric = 'auto';
     let pendingInvite = null, editingAliasTarget = null;
+
+    // 記録時の基準日を判定：0:00〜1:59かつ前日の直近3時間以内に自分の記録があれば前日扱い
+    function getActiveTrainingDateInfo() {
+      const current = new Date();
+      const realToday = formatDateObj(current);
+      if (current.getHours() < 2) {
+        const yDate = new Date(current.getFullYear(), current.getMonth(), current.getDate() - 1);
+        const yesterdayStr = formatDateObj(yDate);
+        const cutoffMs = current.getTime() - 3 * 60 * 60 * 1000;
+        const myLogs = getDeduplicatedLogs('__all__').filter(isMyLog);
+        const hasOngoingFromYesterday = myLogs.some(l => l.date === yesterdayStr && (l.createdAt || 0) >= cutoffMs);
+        if (hasOngoingFromYesterday) {
+          return { date: yesterdayStr, isCarryOver: true };
+        }
+      }
+      return { date: realToday, isCarryOver: false };
+    }
 
     // ===== ユーティリティ =====
     function sanitizeUpperAlnum(val) {
@@ -638,7 +661,6 @@
     function saveLocalLogs() { localStorage.setItem(STORAGE_KEYS.localLogs, JSON.stringify(localLogs)); }
     function savePrivateLogs() { localStorage.setItem(STORAGE_KEYS.privateLogs, JSON.stringify(privateLogs)); }
     function saveLocalCustomEx() { localStorage.setItem(STORAGE_KEYS.localCustomEx, JSON.stringify(localCustomEx)); }
-    function getTodayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function formatDisplayDate(iso) { return iso.replaceAll('-', '/'); }
     function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function isTreadmillExercise(ex) { return ex && ex.part === 'treadmill'; }
@@ -660,7 +682,6 @@
     function isGroupOwner(g) {
       if (!g) return false;
       if (g.ownerUserId) return g.ownerUserId === myUserId;
-      // 以前作成したグループ（ownerUserId未記録）向け互換判定
       return Boolean(g.createdBy && getMyKnownNamesSet().has(g.createdBy));
     }
 
@@ -960,7 +981,8 @@
     }
 
     function renderList() {
-      const today = getTodayStr(), allLogs = getDeduplicatedLogs('__all__');
+      const { date: today, isCarryOver } = getActiveTrainingDateInfo();
+      const allLogs = getDeduplicatedLogs('__all__');
       const filtered = getAllExercises().filter(ex => currentPart === 'all' || ex.part === currentPart);
       document.getElementById('exercise-count').textContent = `表示中：${filtered.length}種目`;
       const listEl = document.getElementById('exercise-list');
@@ -974,7 +996,8 @@
         let summary = '自分の記録なし';
         if (myLogs.length) {
           const ld = myLogs[myLogs.length - 1].date, day = myLogs.filter(l => l.date === ld), last = day[day.length - 1];
-          summary = `自分(${ld === today ? '今日' : ld.slice(5).replace('-', '/')})：${last.isPrivate ? '🔒' : ''}${formatSetValue(last)}（${day.length}${unit}）`;
+          const dayLabel = ld === today ? (isCarryOver ? '継続中' : '今日') : ld.slice(5).replace('-', '/');
+          summary = `自分(${dayLabel})：${last.isPrivate ? '🔒' : ''}${formatSetValue(last)}（${day.length}${unit}）`;
         }
         const scopeBadge = ex.isCustom ? `<span class="${ex.isLocalOnly ? 'private-badge' : 'custom-badge'}">${escapeHtml(getCustomExerciseScopeLabel(ex))}</span>` : '';
         return `
@@ -983,7 +1006,7 @@
               <div class="card-top">
                 <span class="badge">${escapeHtml(PART_LABELS[ex.part] || ex.part)}</span>
                 ${scopeBadge}
-                ${todayMy.length ? `<span class="today-badge">今日 ${todayMy.length}${unit}</span>` : ''}
+                ${todayMy.length ? `<span class="today-badge">${isCarryOver ? '継続中' : '今日'} ${todayMy.length}${unit}</span>` : ''}
                 ${todayOther ? '<span class="user-chip">仲間が今日実施</span>' : ''}
               </div>
               <h2>${escapeHtml(ex.name)}</h2>
@@ -1040,8 +1063,12 @@
     }
 
     function renderDetailLogs(exId) {
-      const today = getTodayStr(), ex = getAllExercises().find(e => e.id === exId), unit = getUnitLabel(ex);
-      document.getElementById('today-date-label').textContent = formatDisplayDate(today);
+      const { date: today, isCarryOver } = getActiveTrainingDateInfo();
+      const ex = getAllExercises().find(e => e.id === exId), unit = getUnitLabel(ex);
+      const dateLabelEl = document.getElementById('today-date-label');
+      dateLabelEl.textContent = isCarryOver ? `${formatDisplayDate(today)}（深夜継続・2時まで前日扱い）` : formatDisplayDate(today);
+      dateLabelEl.style.color = isCarryOver ? '#fde68a' : 'var(--muted)';
+
       const scopes = [{ key: 'me', label: '自分' }];
       if (joinedGroupIds.length === 1) scopes.push({ key: joinedGroupIds[0], label: groupStates[joinedGroupIds[0]]?.name || 'グループ全員' });
       else if (joinedGroupIds.length > 1) {
@@ -1271,7 +1298,7 @@
       } else rWrap.classList.add('hidden');
 
       document.getElementById('cal-month-label').textContent = `${calYear}年 ${calMonth + 1}月`;
-      const firstD = new Date(calYear, calMonth, 1).getDay(), daysN = new Date(calYear, calMonth + 1, 0).getDate(), todayStr = getTodayStr(), isFilt = Boolean(activeEx || activePart);
+      const firstD = new Date(calYear, calMonth, 1).getDay(), daysN = new Date(calYear, calMonth + 1, 0).getDate(), todayStr = getRealTodayStr(), isFilt = Boolean(activeEx || activePart);
       const dayMap = {};
       fLogs.forEach(l => {
         if (!l.date.startsWith(mPre)) return;
@@ -1330,7 +1357,7 @@
       }
     }
 
-    // ===== グループ管理（権限管理＋×ボタン削除） =====
+    // ===== グループ管理 =====
     function renderGroupView() {
       document.getElementById('settings-username').value = userName;
       document.getElementById('joined-group-count').textContent = `${joinedGroupIds.length}件`;
@@ -1402,7 +1429,6 @@
           </div>`;
       }).join('');
 
-      // グループ名変更（作成者または権限付与されたメンバーのみ）
       listEl.querySelectorAll('.save-group-rename-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, g = groupStates[gId];
         if (!canIEditGroupName(g)) { alert('グループ名を変更する権限がありません。'); return; }
@@ -1419,7 +1445,6 @@
         }
       }));
 
-      // 作成者によるグループ名変更権限の付与・解除
       listEl.querySelectorAll('.perm-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, mKey = b.dataset.mkey, mName = b.dataset.mname;
         const g = groupStates[gId];
@@ -1442,7 +1467,6 @@
         }
       }));
 
-      // 自分のグループ別表示名変更
       listEl.querySelectorAll('.save-group-myname-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, val = listEl.querySelector(`.group-myname-input[data-gid="${CSS.escape(gId)}"]`).value.trim();
         if (val) myGroupNames[gId] = val; else delete myGroupNames[gId];
@@ -1450,7 +1474,6 @@
         alert(`このグループでの自分の名前を「${getMyNameInGroup(gId)}」に変更しました`);
       }));
 
-      // 相手の呼び名変更（自分のみ）
       listEl.querySelectorAll('.alias-edit-btn').forEach(b => b.addEventListener('click', () => {
         editingAliasTarget = { memberKey: b.dataset.mkey, originalName: b.dataset.orig };
         document.getElementById('alias-modal-desc').textContent = `「${b.dataset.orig}」さんを、あなたの画面上だけで別の名前に変更します（相手や他のメンバーには見えません）。`;
@@ -1458,7 +1481,6 @@
         document.getElementById('alias-modal').classList.remove('hidden'); document.getElementById('alias-input').focus();
       }));
 
-      // 招待コピー
       listEl.querySelectorAll('.copy-group-invite-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, g = groupStates[gId], url = getInviteUrl(gId);
         const pw = g?.password ? sanitizeUpperAlnum(g.password) : '';
@@ -1467,7 +1489,6 @@
         catch { prompt('以下をコピーして送ってください', txt); }
       }));
 
-      // グループ脱退
       listEl.querySelectorAll('.leave-one-group-btn').forEach(b => b.addEventListener('click', async () => {
         const gId = b.dataset.gid, g = groupStates[gId];
         if (!confirm(`「${g ? g.name : gId}」から抜けますか？\n（他のメンバーの画面からもあなたが外れます）`)) return;
@@ -1520,13 +1541,14 @@
       const ex = getAllExercises().find(e => e.id === currentExerciseId), isTm = isTreadmillExercise(ex);
       const v1 = document.getElementById('input-primary').value.trim(), v2 = document.getElementById('input-secondary').value.trim(), memo = document.getElementById('input-memo').value.trim();
       const isPrivate = recordVisibility === 'private';
+      const { date: recordDate } = getActiveTrainingDateInfo();
       let record;
       if (isTm) {
         if (!v1 || !v2) { alert('時速 (km/h) と時間 (分) の両方を入力してください'); return; }
-        record = { id: (isPrivate ? 'priv-' : 'log-') + Date.now() + '-' + Math.random().toString(36).slice(2, 6), date: getTodayStr(), exerciseId: ex.id, exerciseName: ex.name, part: ex.part, recordType: 'treadmill', userId: myUserId, userName, isPrivate, speed: v1, duration: v2, memo, createdAt: Date.now() };
+        record = { id: (isPrivate ? 'priv-' : 'log-') + Date.now() + '-' + Math.random().toString(36).slice(2, 6), date: recordDate, exerciseId: ex.id, exerciseName: ex.name, part: ex.part, recordType: 'treadmill', userId: myUserId, userName, isPrivate, speed: v1, duration: v2, memo, createdAt: Date.now() };
       } else {
         if (!v2) { alert('回数を入力してください'); document.getElementById('input-secondary').focus(); return; }
-        record = { id: (isPrivate ? 'priv-' : 'log-') + Date.now() + '-' + Math.random().toString(36).slice(2, 6), date: getTodayStr(), exerciseId: ex.id, exerciseName: ex.name, part: ex.part, recordType: 'weight', userId: myUserId, userName, isPrivate, weight: v1, reps: v2, memo, createdAt: Date.now() };
+        record = { id: (isPrivate ? 'priv-' : 'log-') + Date.now() + '-' + Math.random().toString(36).slice(2, 6), date: recordDate, exerciseId: ex.id, exerciseName: ex.name, part: ex.part, recordType: 'weight', userId: myUserId, userName, isPrivate, weight: v1, reps: v2, memo, createdAt: Date.now() };
       }
       try {
         await saveNewLog(record); document.getElementById('input-memo').value = '';
@@ -1615,7 +1637,6 @@
       renderAll(); alert('基本のユーザー名を保存しました');
     });
 
-    // 新規グループ作成（作成者ID ownerUserId と nameEditors を保存）
     document.getElementById('create-group-btn').addEventListener('click', async () => {
       if (!isFirebaseConfigured) { alert('先にFirebaseを設定してください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
@@ -1646,7 +1667,6 @@
       } catch (err) { console.error(err); alert('グループの作成に失敗しました。'); }
     });
 
-    // 招待コードで参加
     document.getElementById('join-group-btn').addEventListener('click', async () => {
       if (!isFirebaseConfigured) { alert('先にFirebaseを設定してください。'); return; }
       if (!userName) { openWelcomeModal(); return; }
